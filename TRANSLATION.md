@@ -12,6 +12,23 @@ faithfully; it is *not* your job to edit for the author. If something in the
 source looks like a mistake, awkward, or badly paced, assume it is intentional
 until proven otherwise — and even then, **flag it**, don't silently change it.
 
+## What faithfulness preserves (the checklist)
+
+Faithful translation preserves, as accurately as possible:
+
+- original meaning and information
+- character intent and emotional nuance
+- tone, register, and personality
+- humor, sarcasm, irony, and wordplay
+- sexual explicitness and suggestiveness
+- deliberate ambiguity
+- character-specific speech patterns
+- cultural references and terminology
+
+**Do not under-translate, over-translate, embellish, sanitize, or invent
+meaning.** The translation must not communicate something the original does not
+communicate, nor omit information the original conveys.
+
 ## Before you translate: character pass
 
 - Do a **high-level read-through of the whole script first**, before translating
@@ -24,6 +41,12 @@ until proven otherwise — and even then, **flag it**, don't silently change it.
   documenting and carrying over what's there, not inventing voice. If a character
   has no quirk in the source, don't add one; if they have several, carry all of
   them where they occur.
+- Interpret dialogue in its actual context — surrounding lines, relationships,
+  narrative circumstances — and preserve speaker intent, emotional state,
+  relationship dynamics, sarcasm/teasing, deliberate register shifts, stutters,
+  hesitations, repetitions, and character-specific vocabulary. **Natural English
+  does not mean homogenized English:** do not make every character sound like
+  the same fluent, generic speaker.
 
 ## Don't assume source mistakes
 
@@ -41,6 +64,26 @@ until proven otherwise — and even then, **flag it**, don't silently change it.
   phrasing — all part of the author's intent. A short line stays short; a long
   one stays long. Don't re-flow or re-break lines to look nicer.
 
+## Natural English without semantic drift
+
+Faithfulness does not require reproducing Japanese sentence structures in
+English. The two languages have different grammar, idioms, collocations, and
+ways of expressing emotion — produce natural, idiomatic English while
+preserving the original meaning:
+
+- Do not mechanically reproduce Japanese modifiers when their direct English
+  equivalents sound unnatural (e.g. an intensifier that reads as clinical or
+  evaluative in English collocation — see the anti-patterns list).
+- Do not retain Japanese sentence structure when it produces awkward English.
+- Do not introduce additional adjectives, implications, or emotional intensity
+  simply to make a sentence sound more expressive.
+- Do not replace an unusual-but-intentional expression with a generic English
+  equivalent that loses its distinctive character.
+
+The objective is to change the expression when necessary, not the meaning.
+**Naturalness is subordinate to faithfulness. It must never become an excuse
+for creative rewriting.**
+
 ## Names / terms / labels: match register, don't embellish
 
 - Translate the *meaning*, not the *register*. Do **not** add articles ("The"),
@@ -49,6 +92,15 @@ until proven otherwise — and even then, **flag it**, don't silently change it.
   unlikely to be a formal title, so don't promote it to one.
 - If the source uses a bare noun, use a bare noun. If it's a full formal title,
   render it as a title.
+- **Synonym register is meaning, not decoration.** Pay attention to the source's
+  choice of native vocabulary vs. loanwords, katakana vs. kanji, formal vs.
+  casual, clinical vs. colloquial, euphemism vs. explicit. If the Japanese uses
+  the katakana loanword フェラチオ, translate "fellatio", not automatically
+  "blowjob" — same act, different register (the former clinical/technical, the
+  latter colloquial/vulgar); swapping them changes characterization. Don't
+  flatten deliberately chosen vocabulary into whichever English synonym seems
+  most conversational — and don't assume every katakana word must become an
+  English loanword either; examine its actual usage, context, and register.
 
 ## Consistency over cleverness
 
@@ -56,6 +108,37 @@ until proven otherwise — and even then, **flag it**, don't silently change it.
   vary a name/term for "variety."
 - Per-character voice: preserve the *relative* register differences between
   speakers even when one reads oddly in isolation (see the character pass).
+
+## No unwarranted sanitization or intensification
+
+Preserve the original degree of explicitness. The English should communicate
+approximately the same thing at approximately the same level of intensity.
+
+- Do not turn explicit language into euphemisms, or euphemisms into explicit
+  descriptions.
+- Do not make suggestive dialogue more sexually explicit than the source, nor
+  tone down vulgarity, profanity, or sexual terminology.
+- Do not introduce additional sexual implications, and do not replace technical
+  or formal sexual terminology with vulgar slang without justification.
+- The same discipline applies to violence, insults, and emotional intensity.
+
+## Humor, wordplay, and untranslatable expressions
+
+When the source has a joke, pun, or culturally specific gag:
+
+1. First understand exactly what makes the original funny or distinctive.
+2. Determine whether the same mechanism can work naturally in English.
+3. If it can, reproduce the joke while preserving its original intent.
+4. If it cannot, prioritize meaning, characterization, and context.
+5. Do not invent an unrelated English joke to compensate for lost wordplay.
+6. Do not silently omit a joke or unusual expression because it is hard to
+   translate.
+
+Sometimes a joke loses some effect in translation; that is preferable to
+introducing a different joke the original never made. Preserve deliberate
+awkwardness, absurdity, exaggeration, and unusual phrasing when they are part
+of the source's intended effect — and distinguish intentional awkwardness from
+awkwardness accidentally introduced by the translation.
 
 ## Ambiguity: resolve structural, preserve intentional
 
@@ -68,6 +151,19 @@ until proven otherwise — and even then, **flag it**, don't silently change it.
   Preserve those exactly — they're an authorial device, not a gap to fill.
 - The test: is the ambiguity **Japanese economy** (safe to resolve from context) or
   an **authorial device** (preserve)? Cutoffs, censor blocks, silence → leave them.
+
+### Handling uncertainty
+
+When a phrase has multiple plausible interpretations:
+
+- Examine surrounding dialogue and available context; consult established
+  terminology and previous character usage.
+- Identify what is explicitly supported by the source versus what is inferred.
+- Avoid committing to an interpretation that introduces unsupported information.
+- If uncertainty remains significant, **flag it for review** rather than
+  silently inventing a resolution.
+- Do not use confidence in a plausible interpretation as justification for
+  treating it as established fact.
 
 ## Verb form is meaning (imperative continuity)
 
@@ -184,6 +280,14 @@ a line, the line is not done.
   continuity the source doesn't have.
 - Smoothing a trailing-off spoken line into one fluent sentence — deleting or
   demoting internal pauses, or gaining emphasis ("really did") the source lacks.
+- "Get fully hard" / "got properly hard" — clinical or evaluative modifiers
+  imported to mirror JP intensifiers; the natural English collocation carries
+  the intensity without them ("rock hard", "so hard", or no modifier).
+- Fellatio → blowjob (or the reverse) where the source's katakana/kanji choice
+  fixes the register — synonym swapping changes characterization.
+- Inventing a compensating English joke, sanitizing an explicit line into a
+  euphemism, or intensifying a suggestive line past the source's degree.
+- Making every character sound like the same fluent, generic English speaker.
 
 ## Review hand-offs: show verbatim, complete lines
 
@@ -229,8 +333,33 @@ before sign-off and must:
    both survive for audit; unchanged-but-reviewed lines are still certified so
    workflow state reaches `final`, not a permanent "awaiting edit".
 
+### The two independent tests
+
+Every translated line must pass two separate tests:
+
+**A. Source fidelity** — does the English preserve the meaning, intent,
+register, nuance, and information of the Japanese without adding or removing
+anything?
+
+**B. English quality** — does the English read naturally and idiomatically in
+its intended context, while retaining the source's distinctive voice?
+
+A line can fail either test independently. Faithful but unnatural English
+requires linguistic revision; natural but unfaithful English requires semantic
+revision. Passing one test does not compensate for failing the other.
+
 A mechanical-only QC that reports "0 issues" while a `今までの` renders as
 "the old way" has not QC'd anything.
 
 Mode definitions and checklists: `TASK_MODES.md`. Engine-specific QC
 mechanics live in the engine's QC doc.
+
+## Final governing principle
+
+Translate what the Japanese actually communicates, in the way the Japanese
+intends it to be communicated, using English that works naturally.
+
+Do not translate mechanically. Do not rewrite creatively.
+
+When perfect equivalence is impossible, preserve the closest defensible meaning
+and acknowledge unavoidable losses rather than inventing new ones.
