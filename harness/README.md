@@ -77,6 +77,7 @@ as `out_of_scope` (proven on Akiba Idol, 2026-12-13).
 | **C7** | catalog monotonicity: vs `HEAD:FINAL_pairs.txt`, dropped keys must appear in `purge_manifest.csv` (same-source/same-line adjudication); unmanifested drops fail | `harness_check.check_c7_catalog_monotonicity()` |
 | **C8** | closeout admission: every unit file on disk must pass G9 even if the watcher rejected it live | `harness_check.check_c8_unit_admission()` |
 | — | `compile_pairs.py` hard-refuses (exit 2/3) on order-invariant violation or unmanifested catalog drops — no-write-on-violation | `tools/compile_pairs.py` |
+| — | tag-driven auto-reclass: lines whose PRIMARY provenance segment is `ConvRoute2.` move to `<unit>_route2` (register SCENARIO_ID updated in place; only genuinely-new lids inserted). `python tools/reclassify_units.py --by-tag` | `tools/reclassify_units.py` |
 | **L6/S4** | PID lockfile (`harness.lock`) — one live server per store; stale locks are taken over; seed/reseed refuse under a live lock | `server.acquire_lock()` |
 
 `harness_check.py --commit [-m MSG]` commits the audit trail (project/, history/,
