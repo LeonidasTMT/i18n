@@ -242,6 +242,48 @@ def norm_text(s):
     return s.casefold()
 
 
+def _register_line_ids():
+    ids = set()
+    try:
+        with open(REGISTERS_DIR / "line_register.csv", "r", encoding="utf-8-sig", newline="") as f:
+            import csv as _csv
+            for row in _csv.DictReader(f):
+                ids.add((row.get("LINE_ID") or "").strip())
+    except Exception:
+        return None
+    return ids or None
+
+
+def validate_unit_payload(data, reg_ids=None):
+    """G9: admission validator for unit payloads. Returns list of violation
+    reasons (empty = valid). Used by the external-change watcher (blocks manual
+    JSON bypass), boot load, and harness_check C8 (closeout)."""
+    reasons = []
+    if not isinstance(data, dict) or "lines" not in data:
+        return ["not a unit payload (no lines dict)"]
+    lines = data.get("lines") or {}
+    order = data.get("line_order") or []
+    if set(order) != set(lines.keys()):
+        reasons.append("line_order != lines keys (order-only=%d lines-only=%d)"
+                       % (len(set(order) - set(lines)), len(set(lines) - set(order))))
+    for lid, e in lines.items():
+        if not isinstance(e, dict):
+            reasons.append("%s: not an object" % lid)
+            continue
+        if not (e.get("raw") or "").strip():
+            reasons.append("%s: empty raw" % lid)
+        if not ((e.get("ed") or e.get("tr") or "").strip()):
+            reasons.append("%s: no EN (ed/tr)" % lid)
+        if e.get("release_status") != "included":
+            reasons.append("%s: release_status != included" % lid)
+        prov = e.get("provenance_note") or ""
+        if not prov:
+            reasons.append("%s: missing provenance_note" % lid)
+        elif reg_ids is not None and lid not in reg_ids and "prov:" not in prov and "rec:" not in prov:
+            reasons.append("%s: unregistered import without prov pointer" % lid)
+    return reasons
+
+
 def unit_filename(unit_id):
     """Windows-safe filename for a unit (unit ids contain ':')."""
     return unit_id.replace(":", "_") + ".json"
@@ -330,6 +372,40 @@ class Store:
         self._watch_mtimes = {}    # path -> mtime_ns; external-change watcher baseline
         self._last_sync_ns = 0     # bumped whenever the watcher reloads anything
 
+    def _normalize_lines(self, data):
+        """Ensure every line carries the full workflow schema (stages/qc/stale/...),
+        so externally-authored unit files (new units, tooling writes) never 500 the
+        API or the line page. Used at boot AND on watcher hot-reload."""
+        for lid, line in data.get("lines", {}).items():
+            line.setdefault("speaker", None)
+            has_ed = bool((line.get("ed") or "").strip())
+            line.setdefault("status", "final" if has_ed else "draft")
+            line.setdefault("release_status", "included" if has_ed else "")
+            line.setdefault("release_note", "")
+            line.setdefault("rev", 1)
+            line.setdefault("tr_rev", 1)
+            line.setdefault("ed_rev", 1)
+            if not isinstance(line.get("stages"), dict):
+                line["stages"] = {
+                    "RAW": "done",
+                    "MTL": "done" if (line.get("mtl") or "").strip() else "none",
+                    "TR": "done" if (line.get("tr") or "").strip() else "pending",
+                    "ED": "done" if has_ed else "pending",
+                    "QC": "pending",
+                    "FN": "draft",
+                }
+            line.setdefault("qc", {"state": "pending", "open_findings": []})
+            line.setdefault("stale", [])
+            if not isinstance(line.get("source"), dict):
+                line["source"] = {
+                    "source_id": "unit-import",
+                    "extraction_id": "",
+                    "file_id": "",
+                    "scenario_id": "",
+                    "game_line_id": lid,
+                    "register_note": "externally-authored unit line",
+                }
+
     def load(self):
         if not PROJECT_FILE.exists():
             raise SystemExit(
@@ -339,7 +415,11 @@ class Store:
             data = read_json(UNITS_DIR / unit_filename(unit_id))
             if data is None:
                 raise SystemExit(f"missing unit file for {unit_id}")
+            v_reasons = validate_unit_payload(data, _register_line_ids())
+            if v_reasons:
+                print("[G9] unit file INVALID at boot: %s -> %s" % (unit_id, v_reasons[:5]))
             self.units[unit_id] = data
+            self._normalize_lines(data)
             for lid, line in data["lines"].items():
                 self.line_index[lid] = (unit_id, line)
         self.issues = read_json(ISSUES_FILE, {"next_issue_no": 1, "issues": {}})
@@ -490,6 +570,14 @@ class Store:
                 self.emit_event("STORE_EXTERNAL_INVALID", actor="watcher",
                                 unit_id=ref, details={"path": str(path)})
                 return {"kind": "unit_invalid", "unit_id": ref}
+            v_reasons = validate_unit_payload(data, _register_line_ids())
+            if v_reasons:
+                self.emit_event("STORE_EXTERNAL_INVALID", actor="watcher",
+                                unit_id=ref, details={"path": str(path),
+                                                      "reasons": v_reasons[:8],
+                                                      "reason_count": len(v_reasons)})
+                return {"kind": "unit_invalid", "unit_id": ref, "reasons": v_reasons[:8]}
+            self._normalize_lines(data)
             if data == self.units.get(ref):
                 return None
             for lid in [l for l, (u, _) in self.line_index.items() if u == ref]:
@@ -661,8 +749,9 @@ def derived_state(line):
         if open_f:
             why.append(f"{open_f} open finding(s)")
         return "needs_revision", "; ".join(why)
-    rel = line.get("release_status", "")
-    tr_done = line["stages"]["TR"] in ("done", "scene")
+    has_tr_pre = bool((line.get("tr") or "").strip())
+    rel = line.get("release_status", "") or ("included" if (line.get("ed") or "").strip() else "")
+    tr_done = (line.get("stages") or {}).get("TR") in ("done", "scene")
     has_tr = bool((line.get("tr") or "").strip())
     has_ed = bool((line.get("ed") or "").strip())
     if rel == "included":
@@ -851,7 +940,7 @@ def _apply_changes_to_line(line, changes, meta_only, actor, note, ts, line_id):
 
 
 def apply_line_change(store, line_id, fields, actor, note="", base_rev=None,
-                      force=False, submission_id=None):
+                      force=False, submission_id=None, ack_notes=False):
     """Apply a field change to one line through the workflow engine.
 
     fields: dict with any of raw/mtl/tr/ed (values), speaker/note (metadata only).
@@ -877,6 +966,12 @@ def apply_line_change(store, line_id, fields, actor, note="", base_rev=None,
     for k in ("speaker",):
         if k in fields and fields[k] is not None and fields[k] != (line.get(k) or ""):
             meta_only[k] = fields[k]
+
+    # MUST-READ context gate: lines carrying a review_note (intentional
+    # shortening / house-style rules) refuse tr/ed saves until acknowledged.
+    rn = line.get("review_note")
+    if rn and ("tr" in changes or "ed" in changes) and not ack_notes:
+        return {"status": "ack_required", "line_id": line_id, "review_note": rn}
 
     forced = False
     if base_rev is not None and base_rev != line["rev"]:
@@ -2172,6 +2267,7 @@ class Handler(BaseHTTPRequestHandler):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -2183,6 +2279,7 @@ class Handler(BaseHTTPRequestHandler):
         body = path.read_bytes()
         self.send_response(200)
         self.send_header("Content-Type", ctype)
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -2465,7 +2562,8 @@ class Handler(BaseHTTPRequestHandler):
             lid = m.group(1)
             actor = body.get("actor", "dashboard-user")
             res = apply_line_change(STORE, lid, body, actor=actor,
-                                    note=body.get("note", ""), base_rev=body.get("base_rev"))
+                                    note=body.get("note", ""), base_rev=body.get("base_rev"),
+                                    ack_notes=bool(body.get("ack_notes")))
             if res["status"] == "applied":
                 STORE.record_transaction({
                     "kind": "edit", "actor": actor, "line_count": 1,
@@ -2473,7 +2571,7 @@ class Handler(BaseHTTPRequestHandler):
                     "effects_summary": "; ".join(res.get("effects", [])),
                     "submission_id": body.get("note"),
                 })
-            return self._send_json(res, 200 if res["status"] != "conflict" else 409)
+            return self._send_json(res, 200 if res["status"] not in ("conflict", "ack_required") else 409)
         if path == "/api/qc":
             res = qc_action(STORE, body.get("line_id", ""), body.get("verdict", ""),
                             actor=body.get("actor", "dashboard-user"), note=body.get("note", ""))
@@ -2491,7 +2589,8 @@ class Handler(BaseHTTPRequestHandler):
                 fields = {k: item.get(k) for k in ("raw", "mtl", "tr", "ed") if k in item}
                 res = apply_line_change(STORE, lid, fields, actor=actor,
                                         note=body.get("note", ""), base_rev=item.get("base_rev"),
-                                        submission_id=sub["submission_id"])
+                                        submission_id=sub["submission_id"],
+                                        ack_notes=bool(item.get("ack_notes")))
                 out[{"applied": "applied", "noop": "noop", "conflict": "conflicts",
                      "not_found": "not_found"}[res["status"]] if res["status"] in ("applied", "noop", "conflict", "not_found") else "noop"].append(
                     lid if isinstance(res.get("line_id"), str) and not res.get("changes") else {**{k: v for k, v in res.items()}})
@@ -2772,7 +2871,10 @@ class Handler(BaseHTTPRequestHandler):
             if hit_fields:
                 results.append({
                     "line_id": lid, "unit_id": uid,
-                    "unit_name": STORE.units[uid]["name"],
+                    "unit_name": (STORE.units[uid].get("name")
+                                  or STORE.units[uid].get("title")
+                                  or (STORE.project.get("units", {}).get(uid) or {}).get("name")
+                                  or uid),
                     "matched_fields": hit_fields,
                     "raw": (line.get("raw") or "")[:80],
                     "tr": (line.get("tr") or "")[:80],
@@ -2837,6 +2939,8 @@ def main():
     ap.add_argument("--reseed-force", action="store_true",
                     help="wipe the store even if project//history/ have uncommitted changes "
                          "(an automatic snapshot is still written to exports/ first)")
+    ap.add_argument("--reseed-accept-losses", action="store_true",
+                    help="allow --reseed to wipe store lines with no backing register row (G8)")
     ap.add_argument("--force", action="store_true",
                     help="take over a live lockfile / shadow a serving port")
     args = ap.parse_args()
@@ -2862,6 +2966,31 @@ def main():
                 print("Commit (or run harness_check.py --commit) first; "
                       "--reseed-force wipes anyway after auto-snapshotting.")
                 return 3
+            # G8: reseed must never silently lose store lines the registers don't know
+            reg_ids = set()
+            try:
+                with open(REGISTERS_DIR / "line_register.csv", "r", encoding="utf-8-sig", newline="") as f:
+                    for row in csv.DictReader(f):
+                        reg_ids.add((row.get("LINE_ID") or "").strip())
+            except Exception:
+                reg_ids = None
+            if reg_ids and not args.reseed_accept_losses:
+                store_ids = set()
+                for uf in UNITS_DIR.glob("*.json"):
+                    try:
+                        ud = json.loads(uf.read_text(encoding="utf-8"))
+                    except Exception:
+                        continue
+                    store_ids.update((ud.get("lines") or {}).keys())
+                lost = store_ids - reg_ids
+                if lost:
+                    print(f"ERROR: --reseed refused (G8): {len(lost)} store line(s) have no "
+                          "backing register row and would be wiped:")
+                    for lid in sorted(lost)[:20]:
+                        print("  ", lid)
+                    print("Regenerate registers from the store (export) first, "
+                          "or pass --reseed-accept-losses.")
+                    return 4
             ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
             snap = snapshot_store(EXPORTS_DIR / f"pre_reseed_{ts}")
             n_units = len(list(UNITS_DIR.glob("*.json")))

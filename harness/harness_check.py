@@ -25,6 +25,10 @@ import argparse
 import json
 import subprocess
 import sys
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -94,6 +98,124 @@ def check_c4():
     return {"ok": not missing and not extra, "missing": missing, "extra": extra}
 
 
+REPO_ROOT = ROOT.parent.parent
+CATALOG_REL = "catalog/FINAL_pairs.txt"
+MANIFEST_REL = "management/project_registers/purge_manifest.csv"
+FREEZE_REL = "02. research/runtime_seen_freeze.tsv"
+
+
+def _norm_jp(s):
+    return s.replace("\\r", "").replace("\\n", "\n").replace("\\t", "\t").replace("\r", "")
+
+
+def _catalog_keys(path):
+    keys = set()
+    if not path.exists():
+        return keys
+    with open(path, "r", encoding="utf-8", errors="replace") as f:
+        for ln in f:
+            ln = ln.rstrip("\n")
+            if not ln.strip():
+                continue
+            p = ln.split("\t")
+            if p:
+                keys.add(_norm_jp(p[0]))
+    return keys
+
+
+def check_c6_runtime_coverage():
+    """C6: every JP string ever observed at runtime (frozen corpus) must remain
+    in the compiled catalog. Regression-proofing: coverage may grow, never shrink."""
+    freeze = REPO_ROOT / FREEZE_REL
+    if not freeze.exists():
+        return {"ok": True, "warn": "no runtime freeze corpus — C6 not enforceable"}
+    seen = set()
+    with open(freeze, "r", encoding="utf-8", errors="replace") as f:
+        for ln in f:
+            k = ln.split("\t")[0].strip()
+            if k:
+                seen.add(_norm_jp(k))
+    cat = _catalog_keys(REPO_ROOT / CATALOG_REL)
+    missing = sorted(seen - cat)
+    return {"ok": not missing, "freeze": len(seen), "catalog": len(cat),
+            "missing": missing[:10], "missing_count": len(missing)}
+
+
+def check_c7_catalog_monotonicity():
+    """C7: compiled catalog may only drop JP keys that are listed in the purge
+    manifest (same-source/same-line adjudicated purges). Unmanifested drops fail."""
+    if not in_repo():
+        return {"ok": True, "warn": "not a git repo — monotonicity not enforceable"}
+    cur = _catalog_keys(REPO_ROOT / CATALOG_REL)
+    rc, out, _err = _git(["show", "HEAD:" + CATALOG_REL], cwd=REPO_ROOT)
+    if rc != 0:
+        return {"ok": True, "warn": "no HEAD catalog baseline — C7 not enforceable"}
+    head_keys = set()
+    for ln in out.splitlines():
+        ln = ln.rstrip("\n")
+        if ln.strip():
+            p = ln.split("\t")
+            if p:
+                head_keys.add(_norm_jp(p[0]))
+    dropped = head_keys - cur
+    manifest = REPO_ROOT / MANIFEST_REL
+    manifested = set()
+    if manifest.exists():
+        with open(manifest, "r", encoding="utf-8", errors="replace") as f:
+            for ln in f:
+                ln = ln.rstrip("\n")
+                if ln and not ln.startswith("JP,") and not ln.startswith("JP\t"):
+                    manifested.add(_norm_jp(ln.split(",")[0] if "," in ln else ln.split("\t")[0]))
+    unmanifested = sorted(dropped - manifested)
+    return {"ok": not unmanifested, "head": len(head_keys), "cur": len(cur),
+            "dropped": len(dropped), "unmanifested": unmanifested[:10],
+            "unmanifested_count": len(unmanifested)}
+
+
+def check_c8_unit_admission():
+    """C8: every unit file on disk must pass G9 admission (order sync, EN,
+    provenance, release_status, register-backed ids) — manual JSON bypass is
+    caught at closeout even if the watcher rejected it live."""
+    import csv as _csv
+    reg_ids = set()
+    reg = REPO_ROOT / "management" / "project_registers" / "line_register.csv"
+    if reg.exists():
+        with open(reg, "r", encoding="utf-8-sig", errors="replace", newline="") as f:
+            for row in _csv.DictReader(f):
+                reg_ids.add((row.get("LINE_ID") or "").strip())
+    bad = []
+    for uf in sorted(UNITS_DIR.glob("*.json")):
+        if uf.name.endswith(".bak"):
+            continue
+        try:
+            import json as _json
+            data = _json.loads(uf.read_text(encoding="utf-8"))
+        except Exception as e:
+            bad.append((uf.name, ["unparseable: %s" % e]))
+            continue
+        reasons = []
+        if not isinstance(data, dict) or "lines" not in data:
+            bad.append((uf.name, ["not a unit payload"]))
+            continue
+        lines = data.get("lines") or {}
+        order = data.get("line_order") or []
+        if set(order) != set(lines.keys()):
+            reasons.append("line_order != lines keys")
+        for lid, e in lines.items():
+            if not isinstance(e, dict):
+                reasons.append("%s not object" % lid); continue
+            if not (e.get("raw") or "").strip(): reasons.append("%s empty raw" % lid)
+            if not ((e.get("ed") or e.get("tr") or "").strip()): reasons.append("%s no EN" % lid)
+            if e.get("release_status") != "included": reasons.append("%s not included" % lid)
+            prov = e.get("provenance_note") or ""
+            if not prov: reasons.append("%s no prov" % lid)
+            elif reg_ids and lid not in reg_ids and "prov:" not in prov and "rec:" not in prov:
+                reasons.append("%s unregistered w/o prov" % lid)
+        if reasons:
+            bad.append((uf.name, reasons[:6]))
+    return {"ok": not bad, "bad_units": bad[:8], "bad_count": len(bad)}
+
+
 def check_scope(patterns):
     """Scoped write contract: within a git repo, every changed path must match one
     of the allowed globs (fnmatch on the repo-relative path; a pattern also covers
@@ -118,7 +240,10 @@ def check_scope(patterns):
 
 def run_all(scope=None):
     r = {"c1_hygiene": check_c1(), "c2_submissions_tracked": check_c2(),
-         "c3_journal": check_c3(), "c4_store_integrity": check_c4()}
+         "c3_journal": check_c3(), "c4_store_integrity": check_c4(),
+         "c6_runtime_coverage": check_c6_runtime_coverage(),
+         "c7_catalog_monotonicity": check_c7_catalog_monotonicity(),
+         "c8_unit_admission": check_c8_unit_admission()}
     if scope:
         r["scope_write_contract"] = check_scope(scope)
     return r
@@ -164,6 +289,9 @@ def main():
                  "c2_submissions_tracked": "C2 submissions tracked",
                  "c3_journal": "C3 journal no interrupted ops",
                  "c4_store_integrity": "C4 store integrity",
+                 "c6_runtime_coverage": "C6 runtime coverage (freeze)",
+                 "c7_catalog_monotonicity": "C7 catalog monotonicity (manifest)",
+                 "c8_unit_admission": "C8 unit admission (G9 validator)",
                  "scope_write_contract": "C5 scoped write contract"}
         for k, r in results.items():
             mark = "PASS" if r["ok"] else "FAIL"
