@@ -71,6 +71,12 @@ as `out_of_scope` (proven on Akiba Idol, 2026-12-13).
 | **G5** | Store-vs-SoT-master parity reported on `/api/health` (advisory, never blocks) | `server.parity_report()` |
 | **G6** | **Drift gate**: lint-run / release-manifest / release-export / reconcile refuse (409) while the audit trail has uncommitted/untracked changes — those operations consume the trail as truth, so unprovenanced state must be committed or routed through the API first (`drift_gate: false` in config disables) | `server.trail_dirty()` |
 | **C5** | **Scoped write contract**: `harness_check.py --scope "work/**,exports/**"` fails listing every changed path outside the agent's lane (post-batch verification that a worker stayed in scope) | `harness_check.check_scope()` |
+| **G8** | `--reseed` refuses when store lines have no backing register row (silent reseed wipe impossible); `--reseed-accept-losses` overrides | `server.main()` |
+| **G9** | admission validator on unit payloads (line_order==lines, raw+EN present, provenance pointer, `release_status: included`, register-backed ids): watcher hot-reload REJECTS manual JSON bypass; boot load flags; closeout re-checks | `server.validate_unit_payload()` |
+| **C6** | runtime-coverage freeze: every JP key in `runtime_seen_freeze.tsv` must remain in the compiled catalog (coverage grows, never shrinks) | `harness_check.check_c6_runtime_coverage()` |
+| **C7** | catalog monotonicity: vs `HEAD:FINAL_pairs.txt`, dropped keys must appear in `purge_manifest.csv` (same-source/same-line adjudication); unmanifested drops fail | `harness_check.check_c7_catalog_monotonicity()` |
+| **C8** | closeout admission: every unit file on disk must pass G9 even if the watcher rejected it live | `harness_check.check_c8_unit_admission()` |
+| — | `compile_pairs.py` hard-refuses (exit 2/3) on order-invariant violation or unmanifested catalog drops — no-write-on-violation | `tools/compile_pairs.py` |
 | **L6/S4** | PID lockfile (`harness.lock`) — one live server per store; stale locks are taken over; seed/reseed refuse under a live lock | `server.acquire_lock()` |
 
 `harness_check.py --commit [-m MSG]` commits the audit trail (project/, history/,
