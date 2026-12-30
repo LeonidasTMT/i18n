@@ -16,10 +16,12 @@ folders (`unity/IL2CPP.md`, `krkr/`, `rpgmaker/`).
 (Prerequisite: the containers must be readable. If bundles/assets are
 encrypted, locate and break the encryption first — §6.)
 
-- Build a **source index**: a deterministic byte-scan of the decrypted/
-  extracted source containers (bundles, dumps, script dumps, runtime capture
-  corpus) into one searchable file. Every catalog line's `raw` must appear in
-  it **verbatim** (escape-normalized).
+- Build an **original-source index**: a deterministic byte-scan of the
+  decrypted/extracted original source containers (bundles, dumps, script
+  dumps) into one searchable file. Every catalog line's `raw` must appear in
+  it **verbatim** (escape-normalized). Runtime logs are **not** original
+  source and must not enter this index merely because they contain game text
+  (see the subsection below).
 - **Guard the index, not the catalog** (gate G2b): a line that cannot be
   extracted from the index is a manual addition and is rejected unless it
   carries an explicit `provenance_note` naming its source (e.g. system/UI
@@ -28,6 +30,35 @@ encrypted, locate and break the encryption first — §6.)
 - **Register backing**: the line register (one row per line id: surface, JP,
   EN, scenario/unit id, status) is the identity authority. Reseeding or
   reclassifying the store must refuse rows without register backing.
+
+### Runtime observations are bounded evidence, not source authority
+
+A runtime capture records what an instrumentation path observed during one
+particular execution. It may be incomplete (unvisited routes/scenes), altered
+(translation patch, other mods, hooks), or mangled by the logger (truncation,
+encoding conversion, typewriter fragments, duplicate callbacks). Two
+assumptions are therefore false: **presence in a capture is not proof of
+original-source identity**, and **absence from a capture is not proof of
+absence from the game**.
+
+Keep a separate **runtime-observation index**. Every record states four
+independent properties:
+
+1. **Integrity** — did the capture mechanism record the value correctly
+   (`pass` / `unknown` / `fail`)?
+2. **Provenance** — where could the value have come from (original source
+   object traced / pristine build but untraced / translation-patched build /
+   other mods active / unknown)?
+3. **Scope** — exactly which build, save, route, scene, state and run it
+   covered. Completeness is `partial`/`unknown`/bounded — never assumed global.
+4. **Corroboration** — the actual original-source reference the value matches
+   (asset field, script entry, managed literal, independent run), if any.
+
+Rules: a pristine build does not make an incomplete capture complete; an
+unverified runtime observation never becomes a catalog `raw` automatically
+(it needs traceable origin or an explicit provenance exception plus a bounded
+observation claim); a compromised capture is marked invalidated/quarantined
+**with a reason and stays historically visible** — never silently deleted.
 
 ### Divergence procedure (standing ladder, don't re-derive)
 
@@ -48,9 +79,18 @@ for identity — the ladder stops at the first source that is not known-bad.
 - Each pipeline stage (RAW → TRIAGE → MTL → EDITED → FINAL) freezes its
   artifacts; later stages never rewrite earlier ones. Corrections land as
   editorial overrides beside the translation field, so both survive audit.
-- **Coverage is monotonic** (gate C6): a frozen key set of everything seen at
-  runtime may grow, never shrink. A shrink means a key was lost — investigate,
-  don't accept.
+- **Coverage splits in three** so gates protect the right thing:
+  - **Observation ledger** — historical runtime observations, append-only.
+    Invalidated observations stay visible with their later status and reason.
+  - **Verified source coverage** — records whose source identity and content
+    are sufficiently corroborated. Revisable through explicit adjudication
+    (invalidation/retraction), because a mistaken admission must be removable.
+  - **Catalog/release coverage** — content intentionally accepted for the
+    project. It is **not** forced to include every string a runtime log ever
+    saw.
+  Gate C6 protects accepted/verified coverage against accidental loss and
+  provides an auditable retraction path; it must not fossilize a compromised
+  observation forever.
 - **Catalog keys are monotonic** (gate C7): keys may be dropped only via an
   adjudicated purge manifest (same-source, same-line evidence); otherwise the
   compiler exits nonzero and writes nothing.
@@ -81,9 +121,13 @@ structures the game data actually carries:
 
 ## 4. Ordering: playback order, and segmenting monolithic dumps
 
-- **`line_order` is the in-game playback order** and is a hard invariant
-  (compile exits nonzero on violation). It is what makes a catalog usable for
-  scripts, timing, and per-scene review.
+- **`line_order` is the authored/accepted playback order for its unit** and is
+  a hard invariant (compile exits nonzero on violation). It is what makes a
+  catalog usable for scripts, timing, and per-scene review. A single static
+  list cannot represent every branch, route, loop or state-dependent sequence:
+  unless engine structure proves one global order, treat `line_order` as the
+  order within this unit (or within the captured execution), not as a universal
+  "in-game playback order".
 - Games often dump **all** dialogue into one pool/script/asset. That is not a
   reason to keep one undifferentiated unit: segment it using objective
   evidence, in this precedence:

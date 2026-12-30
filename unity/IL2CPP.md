@@ -103,10 +103,20 @@ On the proven IKA9nt build, steps 2–4 resolved as: `PasswordMap` statics +
   capture), the **bundle field ref wins** for identity; runtime capture wins
   for exact escape form (`\r\n` vs `\n`).
 
-## 4. Runtime capture (the second source of truth)
+## 4. Runtime behavioural observation and corroboration
+
+Runtime capture is **bounded observation**, not a second source of truth and
+never a complete source inventory (see `EXTRACTION.md` §1). Bundle/script
+fields remain authoritative for original-source identity; runtime values are
+authoritative only for what happened at **their** hook point — setter input,
+post-translation output, typewriter fragment and rendered string are different
+evidence layers, and a value's escape form is authoritative only for the layer
+it was captured at.
 
 - Hook the text setter (`TMP`/dialog setter) and buffer unique JP frames to a
-  corpus; this is your *runtime_seen* key set and your freeze baseline.
+  corpus; this is your *runtime_seen* observation set — useful for corroboration
+  and render audits, bounded by the run's scope (EXTRACTION.md §1 four-property
+  model).
 - Add a render audit: log MISMATCH (returned ≠ catalog for the input key) and
   STALL (result frozen while the candidate grows) — these catch translation
   regressions the catalog gates can't see.
