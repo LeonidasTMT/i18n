@@ -216,6 +216,22 @@ def check_c8_unit_admission():
     return {"ok": not bad, "bad_units": bad[:8], "bad_count": len(bad)}
 
 
+def check_c9_no_empty_units():
+    """C9: no unit file may exist with zero lines (shells from route splits are
+    purged; empties mean the store was mutated without cleanup)."""
+    empties=[]
+    for uf in sorted(UNITS_DIR.glob("*.json")):
+        if uf.name.endswith(".bak"):
+            continue
+        try:
+            d=json.loads(uf.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not (d.get("lines") or {}):
+            empties.append(uf.name)
+    return {"ok": not empties, "empty_units": empties}
+
+
 def check_scope(patterns):
     """Scoped write contract: within a git repo, every changed path must match one
     of the allowed globs (fnmatch on the repo-relative path; a pattern also covers
@@ -243,7 +259,8 @@ def run_all(scope=None):
          "c3_journal": check_c3(), "c4_store_integrity": check_c4(),
          "c6_runtime_coverage": check_c6_runtime_coverage(),
          "c7_catalog_monotonicity": check_c7_catalog_monotonicity(),
-         "c8_unit_admission": check_c8_unit_admission()}
+         "c8_unit_admission": check_c8_unit_admission(),
+         "c9_no_empty_units": check_c9_no_empty_units()}
     if scope:
         r["scope_write_contract"] = check_scope(scope)
     return r
@@ -292,6 +309,7 @@ def main():
                  "c6_runtime_coverage": "C6 runtime coverage (freeze)",
                  "c7_catalog_monotonicity": "C7 catalog monotonicity (manifest)",
                  "c8_unit_admission": "C8 unit admission (G9 validator)",
+                 "c9_no_empty_units": "C9 no empty unit shells",
                  "scope_write_contract": "C5 scoped write contract"}
         for k, r in results.items():
             mark = "PASS" if r["ok"] else "FAIL"

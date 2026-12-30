@@ -60,6 +60,7 @@ def tmpstore(tmp_path, monkeypatch):
         d.mkdir(exist_ok=True)
         monkeypatch.setattr(server, name, d)
     monkeypatch.setattr(server, "WS_ROOT", tmp_path)  # no CSV seeding
+    monkeypatch.setattr(server, "SOURCE_REGISTRY_CSV", tmp_path / "sources" / "source_registry.csv")
 
     uid = "U-TEST"
     lines = {

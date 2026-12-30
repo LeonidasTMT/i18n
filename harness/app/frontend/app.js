@@ -37,7 +37,7 @@ function lineRow(l) {
   return `<tr data-lid="${esc(l.line_id)}" data-v-lid="${esc(l.line_id)}" data-v-state="${cat}" style="cursor:pointer">
     <td class="mono">${esc(l.line_id)}</td>
     <td>${esc((l.raw || "").slice(0, 40))}${(l.raw || "").length > 40 ? "…" : ""}</td>
-    <td>${esc((l.tr || l.ed || "").slice(0, 50))}</td>
+    <td>${esc((l.ed || l.tr || "").slice(0, 50))}</td>
     <td><span class="pill ${cat}">${CAT_LABELS[cat]}</span></td>
     <td class="stagecell">${stageChain(l.stages || {}, l.stale)}</td>
   </tr>`;
@@ -266,6 +266,8 @@ async function viewLine(lid) {
       <tr><td>rev / tr_rev / ed_rev</td><td class="mono">${l.rev} / ${l.tr_rev ?? "–"} / ${l.ed_rev ?? "–"}</td></tr>
       <tr><td>source (register)</td><td class="mono">${esc(l.source.file_id)} · ${esc(l.source.scenario_id || l.source.source_id)}</td></tr>
     </tbody></table>
+    ${l.review_note ? `<div class="errmsg" id="mustread">📌 MUST-READ editor context: ${esc(l.review_note)}
+      <label style="display:block;margin-top:6px"><input type="checkbox" id="acknotes"> I have read and acknowledged this context</label></div>` : ""}
     <h2>Values</h2>
     <div class="fieldrow"><label>RAW (JP source)</label><textarea readonly>${esc(l.raw)}</textarea></div>
     <div class="fieldrow"><label>MTL (machine baseline)</label><textarea readonly>${esc(l.mtl || "")}</textarea></div>
@@ -298,7 +300,12 @@ async function viewLine(lid) {
     } catch (e) { $("#line-msg").innerHTML = `<span class="errmsg">${esc(e.message)}</span>`; }
   };
   $("#savevals").onclick = async () => {
-    const body = { tr: $("#edit-tr").value, ed: $("#edit-ed").value, base_rev: l.rev, actor: "dashboard-user" };
+    const ackEl = $("#acknotes");
+    if (l.review_note && ackEl && !ackEl.checked) {
+      $("#line-msg").innerHTML = `<span class="errmsg">⚠ You must acknowledge the MUST-READ editor context above before saving.</span>`;
+      return;
+    }
+    const body = { tr: $("#edit-tr").value, ed: $("#edit-ed").value, base_rev: l.rev, actor: "dashboard-user", ack_notes: !!(ackEl && ackEl.checked) };
     try {
       const r = await save(body);
       $("#line-msg").innerHTML = r.status === "applied"
@@ -562,7 +569,7 @@ async function viewLint() {
     const page = items.slice(offset, offset + PAGE);
     $("#lf-body").innerHTML = page.map(f => {
       const rawTxt = f.raw || (f.values && f.values[0] ? f.values[0].raw : "");
-      const tlTxt = f.tr || f.ed || "";
+      const tlTxt = f.ed || f.tr || "";
       return `
       <tr data-lfid="${esc(f.id)}">
         <td class="mono">${esc(f.id)}</td>
