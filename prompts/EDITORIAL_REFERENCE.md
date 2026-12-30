@@ -26,6 +26,96 @@ annoyance, the Japanese suggests bewilderment or agitation. When no English
 idiom carries the same connotation, use descriptive localization. Always ask
 what an English reader would understand without seeing the Japanese.
 
+## Worked examples — structural risks
+
+Each example: source + context → parse → competing readings → evidence →
+chosen meaning → a plausible-but-wrong English and why it fails → the natural
+rendering and what it preserves. These teach the *method* behind the checklist
+triggers; apply the same seven steps to new lines.
+
+### E1 — は vs が (topic contrast vs focus)
+
+- **Source/context.** Q: 「誰が咬んだ?」 A: 「犬が咬んだんだ。」
+- **Parse.** が marks the new-information focus answering 誰; んだ adds
+  explanatory/assertive force. Contrast pair: 「犬は攻撃的だ」 topics 犬 for a
+  statement about dogs generally.
+- **Readings.** (a) "The dog bit." (flat); (b) "It was the dog that bit."
+  (focus).
+- **Evidence.** The question demands the identfier; が+んだ supplies it.
+- **Chosen.** (b). **Wrong English.** "The dog bit." — answers *which fact*
+  where the source answers *which dog*; the contrast/focus is lost.
+  **Natural.** "It was the dog that bit." — carries the identificational focus.
+
+### E2 — omitted subject / addressee assumption
+
+- **Source/context.** Speaker alone, looking at a storm cloud: 「結局、どう
+  したんだろ。」
+- **Parse.** Zero subject; んだ+ろ = reflective conjecture about a situation,
+  not an accusation.
+- **Readings.** (a) "What did you do in the end?" (addressee agency);
+  (b) self-directed wonder about events.
+- **Evidence.** No addressee present in the scene; んだろ addresses the
+  self/air.
+- **Chosen.** (b). **Wrong English.** (a) imports an addressee and an
+  accusation the source withholds. **Natural.** "Whatever happened in the end,
+  I wonder." — keeps the self-directed, unresolved tone.
+
+### E3 — transitivity and agency (が vs を)
+
+- **Source/context.** Mystery scene; witness hears a crash: 「ガラスが割れた。」
+- **Parse.** Intransitive 割れる: the event is reported, **no agent asserted**.
+  Transitive 「ガラスを割った」 would assert an agent (and would need one named
+  or inferable).
+- **Readings.** (a) "It broke." / "The glass broke." (no agent); (b) "He broke
+  the glass." (agent).
+- **Evidence.** Agentless form + witness framing (heard, not saw).
+- **Chosen.** (a). **Wrong English.** (b) fabricates a culprit — in mystery and
+  misunderstanding plots this is a plot error, not a style choice.
+  **Natural.** "The glass broke." — reports the event at exactly the source's
+  commitment level.
+
+### E4 — negation / aspect scope
+
+- **Source/context.** Habitual-context vs one-off-context test: 「全部読まない。」
+- **Parse.** ない can negate a one-off intention ("I won't read all of it") or
+  a habit ("I don't read all of it"); static ない+habit reading needs
+  habitual context.
+- **Readings.** (a) intention about this book; (b) general habit.
+- **Evidence.** Surrounding dialogue: a specific book in hand → (a); a
+  conversation about reading habits → (b).
+- **Chosen.** per context; **wrong English** is picking without the context
+  test ("I don't read all of it" over a specific book silently changes the
+  scene's time frame). **Natural.** "I'm not going to read the whole thing."
+  (one-off) vs "I never read the whole thing." (habitual) — the English must
+  commit to the reading the context proves.
+
+### E5 — evidentials: らしい vs そうだ
+
+- **Source/context.** 「外、降るらしい。」 (speaker peeked out / feels it) vs
+  「外、降るそうだ。」 (speaker heard it from someone).
+- **Parse.** らしい = inference from present evidence; そうだ (weather) =
+  hearsay report.
+- **Readings.** (a) "Looks like it's going to rain." (evidence-based);
+  (b) "They say it's going to rain." / "It's supposed to rain." (reported).
+- **Evidence.** Which marker; scene evidence (window vs phone call).
+- **Chosen.** per marker. **Wrong English.** Flattening both to "It will rain."
+  deletes the epistemic stance — characters' sources of knowledge are
+  characterization. **Natural.** keep the stance: "Looks like rain." /
+  "Supposed to be rain."
+
+### E6 — sentence-final particles as interaction
+
+- **Source/context.** Invitation: 「行こうよ。」 vs confirmation-seeking male
+  speech: 「そうかい?」
+- **Parse.** よ = urging/joining pressure on the listener; か+い = seeking
+  confirmation, gendered/marked register.
+- **Readings.** (a) flat "Let's go." / "Is that so?"; (b) "Come on, let's go."
+  / engaged confirmation.
+- **Evidence.** Particle function, not lexical content; speaker sheet register.
+- **Chosen.** (b). **Wrong English.** (a) deletes the interpersonal move — the
+  line's whole job is pressure/engagement. **Natural.** "Come on, let's go." —
+  restores the urging without adding content the source lacks.
+
 ## Emotion and delivery inventory
 
 Happiness, excitement, enthusiasm; fear, anxiety, desperation; sadness, grief,

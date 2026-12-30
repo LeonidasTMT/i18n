@@ -1,67 +1,78 @@
-# Editorial checklist — per-line and per-scene questions
+# Editorial checklist — decision procedures
 
-Supporting document to `EDITORIAL_PROMPT.md`. Answer every applicable question
-for each line before calling it checked; a line is not done until each has a
-parse-grounded answer.
+Supporting document to `EDITORIAL_PROMPT.md`. Checks are grouped by the **risk
+they detect**. Each check names its **observable evidence** and its **trigger**:
+mandatory (every line) or conditional (fires on a detected signature). Write a
+finding only when a check changes or materially validates the translation —
+concise pass results for clean lines; the detailed parse lives in
+`prompts/EDITORIAL_REFERENCE.md` worked examples, not in every line's output.
 
-## Per-line parse questions
+## Group A — meaning fidelity (mandatory screen; deep-dive conditional)
 
-- Grammar and clause structure: relations between clauses; subject, object,
-  predicate; omitted subjects/objects; particle and conjunction function;
-  relative-clause and modifier scope.
-- Tense, aspect, modality, implied meaning.
-- Self-corrections, interruptions, hesitations, unfinished thoughts: where does
-  the correction sit grammatically, and does the English place it there?
-- Alternative interpretations: list them; resolve from context or flag.
-- What is the speaker actually trying to communicate?
+- **A1 clause skeleton.** Evidence: predicate identified; clause boundaries
+  marked; every modifier attached to its head. Deep-dive when a relative clause
+  or long modifier has two possible attachment sites (reference: worked
+  examples).
+- **A2 argument structure.** Evidence: which particle marks topic/subject/
+  object; every omitted argument resolved with the resolving context quoted —
+  never resolved by assuming speaker or addressee.
+- **A3 modality, evidentiality, aspect.** Evidence: the marker itself
+  (らしい/ようだ/そうだ/みたい/んだ/ている/てある…) and what it conveys
+  (hearsay vs inference vs explanatory focus; completion vs continuation vs
+  habituality).
+- **A4 referents and addressees.** Evidence: zero-anaphora and pronouns
+  resolved against quoted surrounding dialogue.
+- **A5 interactional function.** Evidence: what the speaker is *doing* with
+  this line (asking, correcting, teasing, boasting, hedging), tied to its
+  position in the exchange.
+- Deep-dive trigger: nonstandard syntax, negation/scope ambiguity, or an
+  ambiguity surviving the screen → full parse with alternatives (reference).
 
-## Per-line context questions
+## Group B — register and voice (mandatory screen; deep-dive conditional)
 
-- What prompted this line? What is the speaker responding to?
-- What does the speaker expect the listener to understand? What is implied
-  rather than stated?
-- Is the speaker correcting, contradicting, teasing, boasting, hesitating,
-  backtracking?
-- Does the following dialogue change this line's interpretation?
-- Would this character say this, in this situation, at this moment?
+- **B1 voice-sheet match.** Evidence: the line agrees with the character's
+  established formality/tics/register tier.
+- **B2 deliberate deviation.** Trigger: stutter, broken syntax, dialect,
+  childlike speech, written-out pronunciation. Evidence: deviation *type and
+  degree*; the English reproduces the effect, not the Japanese error grammar.
+- **B3 lexical sense.** Trigger: euphemism, innuendo, slang, wordplay, or a
+  term with a non-default contextual sense. Evidence: the contextual sense
+  quoted; dictionary default explicitly rejected or confirmed.
 
-## Per-line voice and vocabulary questions
+## Group C — English quality (mandatory screen)
 
-- Is unusual language deliberate (stutter, broken syntax, dialect, childlike
-  speech, quirk, deliberate misuse, written-out pronunciation)?
-- If deliberate: does the English reproduce the same degree and nature of
-  deviation, not the same grammatical error?
-- Is the word's contextual meaning established (not the familiar dictionary
-  default)? Euphemism, innuendo, slang, wordplay considered?
-- If multiple readings survive investigation: flagged, not silently chosen.
+- **C1** grammar, referent clarity, clause relationships.
+- **C2** carried-over Japanese structures: dangling modifiers, orphaned
+  fragments, unnecessary repetition.
+- **C3** spoken-aloud rhythm and register.
+- **C4** punctuation serves the communicative pause function (hesitation,
+  interruption, trailing-off) — not a mechanical mirror of JP comma/ellipsis
+  counts.
 
-## Per-line English questions
+## Group D — context and continuity (conditional)
 
-- Grammar, syntax, word choice, idiom, pronoun/referent clarity, clause
-  relationships, punctuation, dialogue rhythm, register, spoken-aloud test.
-- Carried-over Japanese structures? Dangling modifiers? Fragments? Unnecessary
-  repetition? Stiffness? Unidiomatic choice? Verbosity?
+- **D1 reinterpretation.** Trigger: the next line reinterprets, completes, or
+  contradicts this one. Evidence: both lines quoted; the review is block-level.
+- **D2 engine joins.** Trigger: the engine joins lines into one displayed
+  block (engine docs say which). Evidence: the joined form read as a whole.
+- **D3 recurrence.** Trigger: term or expression recurs. Evidence: the
+  consistency record consulted; same sense → same treatment, different sense →
+  documented exception.
 
-## Scene QC checklist (after editing each scene)
+## Group E — technical integrity (mandatory, machine-first)
 
-- Accuracy: meaning conveyed; no missing implications; nothing added or
-  omitted; ambiguity handled appropriately.
-- English quality: grammar, naturalness, sound structure, no residual
-  awkwardness.
-- Contextual coherence: makes sense in the conversation and the scene; the
-  speaker would say it.
-- Emotional fidelity: intended emotion and atmosphere preserved; intensity,
-  restraint, hesitation, confidence, eroticism, fear, humour appropriate.
-- Character voice: sounds like themselves; deliberate abnormalities preserved;
-  not accidentally normalized.
-- Technical integrity: formatting, identifiers, control codes intact.
+- **E1** formatting, identifiers, control codes: run the engine's QC scan
+  first; eyes only for residue the scan cannot see. A passing scan is not a
+  linguistic pass.
 
-## Final project-wide audit list
+## Scene sweep (stage 4, report-only)
 
-- Remaining untranslated Japanese.
-- Inconsistent terminology; inconsistent names and forms of address.
-- Recurring grammatical problems; repeated awkward expressions.
-- Inconsistent character voices.
-- Missing or duplicated translations; unresolved ambiguities.
-- Formatting and structural problems.
-- Scenes or strings overlooked during scene-level review.
+Accuracy · English quality · contextual coherence · emotional fidelity ·
+character voice — findings reported; fixes go through adjudication/fix
+(TASK_MODES stage 3). Technical integrity is stage 5, not here.
+
+## Project-wide sweep (before release)
+
+Remaining untranslated source · terminology/name/form-of-address consistency ·
+recurring grammatical problems · voice consistency · missing/duplicated lines ·
+unresolved ambiguities · overlooked strings.
