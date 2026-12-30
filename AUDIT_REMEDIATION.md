@@ -40,12 +40,12 @@ guarantees) → C (process docs) → D (portability).
 
 | # | Finding | Pri | Status |
 |---|---|---|---|
-| B1 | §32 C3 fail-closed on malformed journal + tests | P1 | OPEN |
-| B2 | §34 C6/C7: verified-coverage protection + auditable retraction; §4.7 harness side | P0/P1 | OPEN |
-| B3 | §33 C8 exact ids/dups/order + resolvable provenance pointers + tests | P1 | OPEN |
-| B4 | §36 C6–C9 regression tests + pytest collection count | P1/P2 | OPEN |
-| B5 | §9 sync contract: manifest+hash check, deterministic sync cmd, honest VERSION | P1 | OPEN |
-| B6 | §35 G1/--commit authority boundary documented | P2 | OPEN |
+| B1 | §32 C3 fail-closed on malformed journal + tests | P1 | FIXED (corrupt/anomalies/pending distinguished; 75 pytest green) |
+| B2 | §34 C6/C7: verified-coverage protection + auditable retraction; §4.7 harness side | P0/P1 | FIXED (verified_coverage.tsv + append-only ledger + typed manifest entries; csv module). Deferred: legacy runtime_seen_freeze migration is a project decision |
+| B3 | §33 C8 exact ids/dups/order + resolvable provenance pointers + tests | P1 | FIXED (shared app/provenance.py with G9 watcher; manual: exception type) |
+| B4 | §36 C6–C9 regression tests + pytest collection count | P1/P2 | FIXED (collected 75; README corrected from stale 40) |
+| B5 | §9 sync contract: manifest+hash check, deterministic sync cmd, honest VERSION | P1 | FIXED (sync_template.py --check/--sync; 21-file manifest; VERSION 2.5 both trees) |
+| B6 | §35 G1/--commit authority boundary documented | P2 | FIXED (boundary table in both READMEs; registers/master outside G1, bound by C4/C8/G9) |
 
 ## Phase C — align process documentation
 

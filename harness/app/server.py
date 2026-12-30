@@ -23,6 +23,8 @@ import copy
 import hashlib
 import json
 import os
+
+from provenance import order_violations
 import re
 import shutil
 import subprocess
@@ -263,9 +265,8 @@ def validate_unit_payload(data, reg_ids=None):
         return ["not a unit payload (no lines dict)"]
     lines = data.get("lines") or {}
     order = data.get("line_order") or []
-    if set(order) != set(lines.keys()):
-        reasons.append("line_order != lines keys (order-only=%d lines-only=%d)"
-                       % (len(set(order) - set(lines)), len(set(lines) - set(order))))
+    # exact-order invariant shared with harness_check C8 (provenance.py)
+    reasons.extend(order_violations(lines, order))
     for lid, e in lines.items():
         if not isinstance(e, dict):
             reasons.append("%s: not an object" % lid)

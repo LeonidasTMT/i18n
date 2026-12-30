@@ -22,7 +22,7 @@ def mk_line(lid, raw="テスト", tr=None, ed=None, rev=1, release_status="inclu
             qc_state="none", stale=None):
     return {
         "line_id": lid, "raw": raw, "mtl": None, "tr": tr, "ed": ed,
-        "provenance_note": "", "speaker": None, "status": "",
+        "provenance_note": "prov: LN-T-A", "speaker": None, "status": "",
         "release_status": release_status, "release_note": "",
         "rev": rev, "tr_rev": 1 if tr else None, "ed_rev": 1 if ed else None,
         "stages": {"RAW": "done", "MTL": "none",
@@ -768,3 +768,379 @@ def test_stage_order_g7_ed_requires_tr(tmpstore, monkeypatch):
     tmpstore.line_index["LN-T-E"] = ("U-TEST", line2)
     res4 = server.apply_line_change(tmpstore, "LN-T-E", {"ed": "ok"}, actor="t")
     assert res4["status"] == "applied"
+
+
+# ---------------------------------------------------------------- audit Phase B
+# B1 (§32) C3 fail-closed journal; B2 (§34/§4.4/§4.7) C6 verified coverage +
+# C7 typed csv manifest; B3 (§33) C8 exact order + resolvable provenance;
+# B4 (§36) named C6-C9 gates; B5 (§9) sync contract.
+
+def _hc():
+    import sys as _sys
+    hc_dir = Path(__file__).resolve().parents[1]
+    if str(hc_dir) not in _sys.path:
+        _sys.path.insert(0, str(hc_dir))
+    import harness_check
+    return harness_check
+
+
+def test_c3_malformed_mid_journal_fails(tmp_path, monkeypatch):
+    hc = _hc()
+    j = tmp_path / "j.jsonl"
+    j.write_text(
+        json.dumps({"op_id": "op1", "status": "started"}) + "\n"
+        + "NOT JSON AT ALL\n"
+        + json.dumps({"op_id": "op1", "status": "done"}) + "\n",
+        encoding="utf-8")
+    monkeypatch.setattr(hc, "JOURNAL", j)
+    r = hc.check_c3()
+    assert r["ok"] is False
+    assert len(r["corrupt"]) == 1 and "line 2" in r["corrupt"][0]
+    assert r["pending"] == [] and r["anomalies"] == []
+
+
+def test_c3_truncated_final_line_fails(tmp_path, monkeypatch):
+    hc = _hc()
+    j = tmp_path / "j.jsonl"
+    j.write_text(
+        json.dumps({"op_id": "op1", "status": "started"}) + "\n"
+        + '{"op_id": "op2", "status": "sta', encoding="utf-8")
+    monkeypatch.setattr(hc, "JOURNAL", j)
+    r = hc.check_c3()
+    assert r["ok"] is False and len(r["corrupt"]) == 1
+
+
+def test_c3_duplicate_started_fails(tmp_path, monkeypatch):
+    hc = _hc()
+    j = tmp_path / "j.jsonl"
+    j.write_text(
+        json.dumps({"op_id": "op1", "status": "started"}) + "\n"
+        + json.dumps({"op_id": "op1", "status": "started"}) + "\n"
+        + json.dumps({"op_id": "op1", "status": "done"}) + "\n", encoding="utf-8")
+    monkeypatch.setattr(hc, "JOURNAL", j)
+    r = hc.check_c3()
+    assert r["ok"] is False
+    assert any("duplicate_started" in a for a in r["anomalies"])
+
+
+def test_c3_orphan_completion_fails(tmp_path, monkeypatch):
+    hc = _hc()
+    j = tmp_path / "j.jsonl"
+    j.write_text(json.dumps({"op_id": "ghost", "status": "done"}) + "\n",
+                 encoding="utf-8")
+    monkeypatch.setattr(hc, "JOURNAL", j)
+    r = hc.check_c3()
+    assert r["ok"] is False
+    assert any("orphan_completion" in a for a in r["anomalies"])
+
+
+def test_c3_valid_completed_passes(tmp_path, monkeypatch):
+    hc = _hc()
+    j = tmp_path / "j.jsonl"
+    j.write_text(
+        json.dumps({"op_id": "op1", "status": "started"}) + "\n"
+        + json.dumps({"op_id": "op1", "status": "done"}) + "\n", encoding="utf-8")
+    monkeypatch.setattr(hc, "JOURNAL", j)
+    r = hc.check_c3()
+    assert r["ok"] is True and r["pending"] == [] and r["corrupt"] == []
+
+
+def test_c3_genuinely_pending_is_pending_not_corrupt(tmp_path, monkeypatch):
+    hc = _hc()
+    j = tmp_path / "j.jsonl"
+    j.write_text(json.dumps({"op_id": "op1", "status": "started"}) + "\n",
+                 encoding="utf-8")
+    monkeypatch.setattr(hc, "JOURNAL", j)
+    r = hc.check_c3()
+    assert r["ok"] is False            # an unfinished op blocks closeout
+    assert len(r["pending"]) == 1      # but it is reported as pending, not corrupt
+    assert r["corrupt"] == [] and r["anomalies"] == []
+
+
+VHEADER = ("jp_key\tstatus\tintegrity\tprovenance\tscope\tcorroboration\t"
+           "reason\tevidence_reconsidered\treplacement")
+LHEADER = "jp_key\tts\tbuild\tscope\tintegrity\tprovenance"
+
+
+def _vrow(key, status="verified", corroboration="corrob: unit#LN-1",
+          reason="", evidence="", replacement=""):
+    return "\t".join([key, status, "pass", "pristine build", "bounded run",
+                      corroboration, reason, evidence, replacement])
+
+
+def _c6_env(tmp_path, monkeypatch, catalog, verified=None, ledger=None,
+            legacy=False):
+    hc = _hc()
+    root = tmp_path
+    (root / "catalog").mkdir(exist_ok=True)
+    (root / "catalog" / "FINAL_pairs.txt").write_text(
+        "".join("%s\tEN\n" % k for k in catalog), encoding="utf-8")
+    res = root / "02. research"
+    res.mkdir(exist_ok=True)
+    if verified is not None:
+        (res / "verified_coverage.tsv").write_text(
+            VHEADER + "\n" + "".join(row + "\n" for row in verified),
+            encoding="utf-8")
+    if ledger is not None:
+        (res / "runtime_observations.tsv").write_text(
+            LHEADER + "\n" + "".join(row + "\n" for row in ledger),
+            encoding="utf-8")
+    if legacy:
+        (res / "runtime_seen_freeze.tsv").write_text("LEGACY_KEY\tEN\n",
+                                                     encoding="utf-8")
+    monkeypatch.setattr(hc, "REPO_ROOT", root)
+    return hc
+
+
+def test_c6_valid_verified_record_passes(tmp_path, monkeypatch):
+    hc = _c6_env(tmp_path, monkeypatch, ["k1"], verified=[_vrow("k1")])
+    r = hc.check_c6_runtime_coverage()
+    assert r["ok"] is True and r["verified"] == 1
+
+
+def test_c6_verified_missing_from_catalog_fails(tmp_path, monkeypatch):
+    hc = _c6_env(tmp_path, monkeypatch, [], verified=[_vrow("k1")])
+    r = hc.check_c6_runtime_coverage()
+    assert r["ok"] is False and "k1" in r["missing"]
+
+
+def test_c6_unverified_observation_not_forced(tmp_path, monkeypatch):
+    hc = _c6_env(tmp_path, monkeypatch, ["k1"], verified=[_vrow("k1")],
+                 ledger=["k9\tts\tbuild\tpartial\tpass\tuncorroborated"])
+    r = hc.check_c6_runtime_coverage()
+    assert r["ok"] is True          # a bare observation never forces inclusion
+    assert r["ledger"] == 1
+
+
+def test_c6_retraction_with_ledger_visibility_passes(tmp_path, monkeypatch):
+    hc = _c6_env(tmp_path, monkeypatch, [],
+                 verified=[_vrow("k1", status="retracted", corroboration="",
+                                 reason="capture contaminated by hook",
+                                 evidence="re-read bundle: key absent")],
+                 ledger=["k1\tts\tbuild\tpartial\tpass\tobserved"])
+    r = hc.check_c6_runtime_coverage()
+    assert r["ok"] is True and r["retracted"] == 1
+
+
+def test_c6_retraction_without_ledger_fails(tmp_path, monkeypatch):
+    hc = _c6_env(tmp_path, monkeypatch, [],
+                 verified=[_vrow("k1", status="retracted", corroboration="",
+                                 reason="x", evidence="y")])
+    r = hc.check_c6_runtime_coverage()
+    assert r["ok"] is False and "ledger" in json.dumps(r).lower()
+
+
+def test_c6_malformed_status_fails(tmp_path, monkeypatch):
+    hc = _c6_env(tmp_path, monkeypatch, ["k1"], verified=[_vrow("k1", status="maybe")])
+    r = hc.check_c6_runtime_coverage()
+    assert r["ok"] is False and r["malformed"]
+
+
+def test_c6_verified_without_corroboration_fails(tmp_path, monkeypatch):
+    hc = _c6_env(tmp_path, monkeypatch, ["k1"],
+                 verified=[_vrow("k1", corroboration="")])
+    r = hc.check_c6_runtime_coverage()
+    assert r["ok"] is False and r["malformed"]
+
+
+def test_c6_legacy_freeze_not_enforced(tmp_path, monkeypatch):
+    hc = _c6_env(tmp_path, monkeypatch, [], legacy=True)
+    r = hc.check_c6_runtime_coverage()
+    assert r["ok"] is True and "legacy" in (r.get("warn") or "").lower()
+
+
+def _c7_env(tmp_path, monkeypatch, head, cur, manifest):
+    hc = _hc()
+    root = tmp_path
+    (root / "catalog").mkdir(exist_ok=True)
+    (root / "catalog" / "FINAL_pairs.txt").write_text(cur, encoding="utf-8")
+    regs = root / "management" / "project_registers"
+    regs.mkdir(parents=True, exist_ok=True)
+    if manifest is not None:
+        (regs / "purge_manifest.csv").write_text(manifest, encoding="utf-8")
+    monkeypatch.setattr(hc, "REPO_ROOT", root)
+    monkeypatch.setattr(hc, "in_repo", lambda: True)
+    monkeypatch.setattr(hc, "_git",
+                        lambda args, cwd=None: (0, head, ""))
+    return hc
+
+
+_HEAD = "k1\tEN1\nk2\tEN2\n"
+_CUR_DROP_K2 = "k1\tEN1\n"
+
+
+def test_c7_unmanifested_drop_fails(tmp_path, monkeypatch):
+    hc = _c7_env(tmp_path, monkeypatch, _HEAD, _CUR_DROP_K2,
+                 "jp_key,type,reason,evidence_reconsidered,replacement\n"
+                 "k1,purge,other source row,,\n")
+    r = hc.check_c7_catalog_monotonicity()
+    assert r["ok"] is False and "k2" in r["unmanifested"]
+
+
+def test_c7_manifested_purge_passes(tmp_path, monkeypatch):
+    hc = _c7_env(tmp_path, monkeypatch, _HEAD, _CUR_DROP_K2,
+                 "jp_key,type,reason,evidence_reconsidered,replacement\n"
+                 "k2,purge,adjudicated duplicate of k1,,k1\n")
+    assert hc.check_c7_catalog_monotonicity()["ok"] is True
+
+
+def test_c7_retraction_entry_passes(tmp_path, monkeypatch):
+    hc = _c7_env(tmp_path, monkeypatch, _HEAD, _CUR_DROP_K2,
+                 "jp_key,type,reason,evidence_reconsidered,replacement\n"
+                 "k2,retraction,capture contaminated,re-read bundle: key absent,\n")
+    assert hc.check_c7_catalog_monotonicity()["ok"] is True
+
+
+def test_c7_quoted_commas_parsed_by_csv(tmp_path, monkeypatch):
+    hc = _c7_env(tmp_path, monkeypatch, _HEAD, _CUR_DROP_K2,
+                 'jp_key,type,reason,evidence_reconsidered,replacement\n'
+                 'k2,purge,"dropped duplicate of k1, same source",'
+                 '"re-inspected bundles k1, k2",\n')
+    assert hc.check_c7_catalog_monotonicity()["ok"] is True
+
+
+def test_c7_bad_type_fails(tmp_path, monkeypatch):
+    hc = _c7_env(tmp_path, monkeypatch, _HEAD, _CUR_DROP_K2,
+                 "jp_key,type,reason,evidence_reconsidered,replacement\n"
+                 "k2,delete,whatever,,\n")
+    r = hc.check_c7_catalog_monotonicity()
+    assert r["ok"] is False and r["malformed"]
+
+
+def test_c7_missing_reason_fails(tmp_path, monkeypatch):
+    hc = _c7_env(tmp_path, monkeypatch, _HEAD, _CUR_DROP_K2,
+                 "jp_key,type,reason,evidence_reconsidered,replacement\n"
+                 "k2,purge,,,\n")
+    r = hc.check_c7_catalog_monotonicity()
+    assert r["ok"] is False and r["malformed"]
+
+
+def _unit(lines, order):
+    out = {}
+    for lid, raw, ed, prov in lines:
+        out[lid] = {"raw": raw, "ed": ed, "release_status": "included",
+                    "provenance_note": prov}
+    return {"lines": out, "line_order": order}
+
+
+def _c8_env(tmp_path, monkeypatch, units, register):
+    hc = _hc()
+    root = tmp_path
+    udir = root / "project" / "units"
+    udir.mkdir(parents=True, exist_ok=True)
+    for name, payload in units.items():
+        (udir / name).write_text(json.dumps(payload, ensure_ascii=False),
+                                 encoding="utf-8")
+    if register is not None:
+        rdir = root / "management" / "project_registers"
+        rdir.mkdir(parents=True, exist_ok=True)
+        (rdir / "line_register.csv").write_text(
+            "LINE_ID,SURFACE\n" + "".join("%s,s\n" % i for i in register),
+            encoding="utf-8")
+    monkeypatch.setattr(hc, "REPO_ROOT", root)
+    monkeypatch.setattr(hc, "UNITS_DIR", udir)
+    return hc
+
+
+def test_c8_reordered_order_fails(tmp_path, monkeypatch):
+    hc = _c8_env(tmp_path, monkeypatch,
+                 {"u.json": _unit([("A", "r", "e", "prov: a#1")], ["B", "A"])
+                  if False else _unit([("A", "r", "e", "rec: A")], ["B", "A"])},
+                 ["A", "B"])
+    r = hc.check_c8_unit_admission()
+    assert r["ok"] is False
+
+
+def test_c8_duplicate_order_fails(tmp_path, monkeypatch):
+    hc = _c8_env(tmp_path, monkeypatch,
+                 {"u.json": _unit([("A", "r", "e", "rec: A")], ["A", "A"])},
+                 ["A"])
+    r = hc.check_c8_unit_admission()
+    assert r["ok"] is False
+
+
+def test_c8_empty_register_with_units_fails(tmp_path, monkeypatch):
+    hc = _c8_env(tmp_path, monkeypatch,
+                 {"u.json": _unit([("A", "r", "e", "rec: A")], ["A"])}, None)
+    r = hc.check_c8_unit_admission()
+    assert r["ok"] is False and r.get("unseeded_register") is True
+
+
+def test_c8_empty_register_no_units_warns(tmp_path, monkeypatch):
+    hc = _c8_env(tmp_path, monkeypatch, {}, None)
+    r = hc.check_c8_unit_admission()
+    assert r["ok"] is True and r.get("warn")
+
+
+def test_c8_false_prov_text_fails(tmp_path, monkeypatch):
+    hc = _c8_env(tmp_path, monkeypatch,
+                 {"u.json": _unit([("A", "r", "e", "prov: looks fine")], ["A"])},
+                 ["B"])
+    r = hc.check_c8_unit_admission()
+    assert r["ok"] is False and any("pointer" in x for x in r["bad_units"][0][1])
+
+
+def test_c8_broken_pointer_fails(tmp_path, monkeypatch):
+    hc = _c8_env(tmp_path, monkeypatch,
+                 {"u.json": _unit([("A", "r", "e", "prov: src/missing.json#1")], ["A"])},
+                 ["B"])
+    r = hc.check_c8_unit_admission()
+    assert r["ok"] is False
+
+
+def test_c8_resolvable_file_pointer_passes(tmp_path, monkeypatch):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "real.json").write_text("{}", encoding="utf-8")
+    hc = _c8_env(tmp_path, monkeypatch,
+                 {"u.json": _unit([("A", "r", "e", "prov: src/real.json#1")], ["A"])},
+                 ["B"])
+    r = hc.check_c8_unit_admission()
+    assert r["ok"] is True
+
+
+def test_c8_manual_exception_passes(tmp_path, monkeypatch):
+    hc = _c8_env(tmp_path, monkeypatch,
+                 {"u.json": _unit([("A", "r", "e",
+                                    "manual: type=system-ui reason=code-only string")],
+                                  ["A"])},
+                 ["B"])
+    r = hc.check_c8_unit_admission()
+    assert r["ok"] is True
+
+
+def test_c8_registered_row_passes(tmp_path, monkeypatch):
+    hc = _c8_env(tmp_path, monkeypatch,
+                 {"u.json": _unit([("A", "r", "e", "register-backed")], ["A"])},
+                 ["A"])
+    assert hc.check_c8_unit_admission()["ok"] is True
+
+
+def test_c9_empty_unit_fails(tmp_path, monkeypatch):
+    hc = _c8_env(tmp_path, monkeypatch,
+                 {"u.json": {"lines": {}, "line_order": []}}, ["A"])
+    r = hc.check_c9_no_empty_units()
+    assert r["ok"] is False and "u.json" in r["empty_units"]
+
+
+def test_c9_valid_units_pass(tmp_path, monkeypatch):
+    hc = _c8_env(tmp_path, monkeypatch,
+                 {"u.json": _unit([("A", "r", "e", "rec: A")], ["A"])}, ["A"])
+    assert hc.check_c9_no_empty_units()["ok"] is True
+
+
+def test_sync_manifest_in_sync():
+    import sys as _sys
+    canon = Path(__file__).resolve().parents[1]
+    tmpl = canon.parent / "template" / "management" / "dashboard"
+    if not tmpl.exists() or not (canon / "sync_template.py").exists():
+        pytest.skip("canonical tree not adjacent (standalone template copy)")
+    if str(canon) not in _sys.path:
+        _sys.path.insert(0, str(canon))
+    import sync_template
+    import hashlib
+    for rel in sync_template.MANIFEST:
+        a, b = canon / rel, tmpl / rel
+        assert a.exists() and b.exists(), rel
+        ha = hashlib.sha256(a.read_bytes()).hexdigest()
+        hb = hashlib.sha256(b.read_bytes()).hexdigest()
+        assert ha == hb, "sync drift: %s" % rel

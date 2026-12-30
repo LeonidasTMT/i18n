@@ -68,23 +68,43 @@ def check_c2():
 
 
 def check_c3():
+    """C3: journal integrity, fail-closed (audit §32).
+
+    Semantics: a non-blank line that is not valid JSON is CORRUPTION (incl.
+    a truncated final line) and fails; a `started` twice for one op_id is a
+    `duplicate_started` anomaly and fails; a terminal event without a matching
+    `started` is an `orphan_completion` anomaly and fails; a `started` with no
+    terminal event is PENDING (an unfinished op blocks closeout but is
+    reported as pending, not corrupt)."""
     if not JOURNAL.exists():
-        return {"ok": True, "pending": []}
+        return {"ok": True, "pending": [], "corrupt": [], "anomalies": []}
     pending = {}
-    for ln in JOURNAL.read_text(encoding="utf-8-sig").splitlines():
+    corrupt = []
+    anomalies = []
+    for no, ln in enumerate(JOURNAL.read_text(encoding="utf-8-sig").splitlines(), 1):
         ln = ln.strip()
         if not ln:
             continue
         try:
             e = json.loads(ln)
         except ValueError:
+            corrupt.append("line %d: unparseable journal record (truncated?): %.60s"
+                           % (no, ln))
             continue
         op = e.get("op_id")
         if e.get("status") == "started":
+            if op in pending:
+                anomalies.append("duplicate_started: op_id %s started twice "
+                                 "without a terminal event" % op)
             pending[op] = e
         else:
+            if op not in pending:
+                anomalies.append("orphan_completion: op_id %s completed without "
+                                 "a started record" % op)
             pending.pop(op, None)
-    return {"ok": not pending, "pending": sorted(pending.values(), key=lambda e: e.get("ts", ""))}
+    return {"ok": not pending and not corrupt and not anomalies,
+            "pending": sorted(pending.values(), key=lambda e: e.get("ts", "")),
+            "corrupt": corrupt, "anomalies": anomalies}
 
 
 def check_c4():
@@ -101,7 +121,18 @@ def check_c4():
 REPO_ROOT = ROOT.parent.parent
 CATALOG_REL = "catalog/FINAL_pairs.txt"
 MANIFEST_REL = "management/project_registers/purge_manifest.csv"
-FREEZE_REL = "02. research/runtime_seen_freeze.tsv"
+FREEZE_REL = "02. research/runtime_seen_freeze.tsv"      # legacy observation ledger
+VERIFIED_REL = "02. research/verified_coverage.tsv"      # corroborated coverage
+LEDGER_REL = "02. research/runtime_observations.tsv"     # append-only observations
+
+import csv as _csvmod
+import io as _io
+import re as _re
+
+_APP_DIR = Path(__file__).resolve().parent / "app"
+if str(_APP_DIR) not in sys.path:
+    sys.path.insert(0, str(_APP_DIR))
+import provenance as _prov
 
 
 def _norm_jp(s):
@@ -123,22 +154,110 @@ def _catalog_keys(path):
     return keys
 
 
+VHEADER = ["jp_key", "status", "integrity", "provenance", "scope",
+           "corroboration", "reason", "evidence_reconsidered", "replacement"]
+
+
+def _parse_verified(path):
+    """Parse the verified-coverage artifact (TSV, header row). Returns
+    (rows, malformed). A row is malformed when its status is not
+    verified/retracted, when a verified row lacks corroboration, or when a
+    retracted row lacks reason/evidence (audit §34: a retraction must name why,
+    what evidence was reconsidered, and what replaces it if anything)."""
+    rows, malformed = [], []
+    lines = [ln for ln in path.read_text(encoding="utf-8-sig",
+                                         errors="replace").splitlines()
+             if ln.strip()]
+    if not lines:
+        return rows, malformed
+    header = [c.strip() for c in lines[0].split("\t")]
+    if "jp_key" not in header or "status" not in header:
+        return rows, ["header missing jp_key/status: %.60s" % lines[0]]
+    idx = {name: i for i, name in enumerate(header)}
+    for no, ln in enumerate(lines[1:], 2):
+        parts = ln.split("\t")
+
+        def get(name):
+            i = idx.get(name)
+            return parts[i].strip() if i is not None and i < len(parts) else ""
+
+        rec = {"key": _norm_jp(get("jp_key")), "status": get("status"),
+               "corroboration": get("corroboration"), "reason": get("reason"),
+               "evidence": get("evidence_reconsidered"),
+               "replacement": get("replacement")}
+        if not rec["key"]:
+            malformed.append("line %d: empty jp_key" % no)
+        elif rec["status"] == "verified":
+            if not rec["corroboration"]:
+                malformed.append("line %d: verified row without corroboration" % no)
+            else:
+                rows.append(rec)
+        elif rec["status"] == "retracted":
+            if not rec["reason"] or not rec["evidence"]:
+                malformed.append("line %d: retraction missing reason/"
+                                 "evidence_reconsidered" % no)
+            else:
+                rows.append(rec)
+        else:
+            malformed.append("line %d: unknown status %r" % (no, rec["status"]))
+    return rows, malformed
+
+
 def check_c6_runtime_coverage():
-    """C6: every JP string ever observed at runtime (frozen corpus) must remain
-    in the compiled catalog. Regression-proofing: coverage may grow, never shrink."""
-    freeze = REPO_ROOT / FREEZE_REL
-    if not freeze.exists():
-        return {"ok": True, "warn": "no runtime freeze corpus — C6 not enforceable"}
-    seen = set()
-    with open(freeze, "r", encoding="utf-8", errors="replace") as f:
-        for ln in f:
-            k = ln.split("\t")[0].strip()
-            if k:
-                seen.add(_norm_jp(k))
+    """C6 (audit §34 / §4.4): protect VERIFIED, corroborated coverage against
+    accidental loss — raw runtime observations never force catalog inclusion.
+
+    `verified_coverage.tsv` rows carry status/integrity/provenance/scope/
+    corroboration per EXTRACTION.md §1. `status=retracted` rows (reason +
+    evidence_reconsidered required) are excluded from the catalog requirement
+    but MUST still appear in the append-only observation ledger, so an
+    invalidated record stays historically visible. The legacy
+    `runtime_seen_freeze.tsv`, when present without a verified artifact, is
+    treated as ledger-only and does not enforce."""
+    verified_path = REPO_ROOT / VERIFIED_REL
+    ledger_path = REPO_ROOT / LEDGER_REL
+    if not verified_path.exists():
+        legacy = REPO_ROOT / FREEZE_REL
+        if legacy.exists():
+            n = sum(1 for ln in legacy.read_text(encoding="utf-8",
+                                                 errors="replace").splitlines()
+                    if ln.strip())
+            return {"ok": True, "verified": 0, "retracted": 0, "ledger": n,
+                    "warn": "legacy runtime freeze present (%d keys): treated "
+                            "as observation ledger only — seed %s to activate "
+                            "C6 protection" % (n, VERIFIED_REL)}
+        return {"ok": True, "warn": "no verified coverage artifact — C6 not "
+                                    "enforceable"}
+    rows, malformed = _parse_verified(verified_path)
+    if malformed:
+        return {"ok": False, "malformed": malformed[:10],
+                "malformed_count": len(malformed)}
     cat = _catalog_keys(REPO_ROOT / CATALOG_REL)
-    missing = sorted(seen - cat)
-    return {"ok": not missing, "freeze": len(seen), "catalog": len(cat),
-            "missing": missing[:10], "missing_count": len(missing)}
+    verified = [r["key"] for r in rows if r["status"] == "verified"]
+    retracted = [r["key"] for r in rows if r["status"] == "retracted"]
+    missing = sorted(set(verified) - cat)
+    ledger_keys = None
+    if ledger_path.exists():
+        ledger_keys = set()
+        for ln in ledger_path.read_text(encoding="utf-8",
+                                        errors="replace").splitlines():
+            k = ln.split("\t")[0].strip()
+            if k and k != "jp_key":
+                ledger_keys.add(_norm_jp(k))
+    ledger_missing = []
+    if retracted and ledger_keys is None:
+        return {"ok": False, "missing": missing, "retracted": len(retracted),
+                "ledger_error": "retracted keys present but no observation "
+                                "ledger (%s) — historical visibility unverifiable"
+                                % LEDGER_REL}
+    if retracted and ledger_keys is not None:
+        ledger_missing = sorted(set(retracted) - ledger_keys)
+    ok = not missing and not ledger_missing
+    return {"ok": ok, "verified": len(verified), "retracted": len(retracted),
+            "ledger": len(ledger_keys) if ledger_keys is not None else None,
+            "catalog": len(cat), "missing": missing[:10],
+            "missing_count": len(missing),
+            "ledger_missing": ledger_missing[:10]}
 
 
 def check_c7_catalog_monotonicity():
@@ -159,16 +278,47 @@ def check_c7_catalog_monotonicity():
                 head_keys.add(_norm_jp(p[0]))
     dropped = head_keys - cur
     manifest = REPO_ROOT / MANIFEST_REL
-    manifested = set()
+    manifested, malformed = set(), []
     if manifest.exists():
-        with open(manifest, "r", encoding="utf-8", errors="replace") as f:
-            for ln in f:
-                ln = ln.rstrip("\n")
-                if ln and not ln.startswith("JP,") and not ln.startswith("JP\t"):
-                    manifested.add(_norm_jp(ln.split(",")[0] if "," in ln else ln.split("\t")[0]))
+        text = manifest.read_text(encoding="utf-8-sig", errors="replace")
+        body = [ln for ln in text.splitlines() if ln.strip()]
+        if body:
+            delim = "\t" if "\t" in body[0] else ","
+            rows = [r for r in _csvmod.reader(_io.StringIO(text),
+                                              delimiter=delim) if any(r)]
+            header = [c.strip().lower() for c in rows[0]]
+            if "jp_key" not in header or "type" not in header:
+                malformed.append("manifest header missing jp_key/type: %.60s"
+                                 % body[0])
+            else:
+                i_key, i_type = header.index("jp_key"), header.index("type")
+                i_reason = header.index("reason") if "reason" in header else None
+                i_evid = (header.index("evidence_reconsidered")
+                          if "evidence_reconsidered" in header else None)
+                for no, r in enumerate(rows[1:], 2):
+                    key = _norm_jp(r[i_key].strip()) if i_key < len(r) else ""
+                    typ = (r[i_type].strip().lower() if i_type < len(r) else "")
+                    reason = r[i_reason].strip() if i_reason is not None and i_reason < len(r) else ""
+                    evid = (r[i_evid].strip() if i_evid is not None and i_evid < len(r) else "")
+                    if not key:
+                        malformed.append("manifest line %d: empty jp_key" % no)
+                    elif typ not in ("purge", "retraction"):
+                        malformed.append("manifest line %d: type %r not in "
+                                         "purge/retraction" % (no, typ))
+                    elif not reason:
+                        malformed.append("manifest line %d: empty reason" % no)
+                    elif typ == "retraction" and not evid:
+                        malformed.append("manifest line %d: retraction without "
+                                         "evidence_reconsidered" % no)
+                    else:
+                        manifested.add(key)
+    if malformed:
+        return {"ok": False, "malformed": malformed[:10],
+                "malformed_count": len(malformed)}
     unmanifested = sorted(dropped - manifested)
     return {"ok": not unmanifested, "head": len(head_keys), "cur": len(cur),
-            "dropped": len(dropped), "unmanifested": unmanifested[:10],
+            "dropped": len(dropped), "manifested": len(manifested),
+            "unmanifested": unmanifested[:10],
             "unmanifested_count": len(unmanifested)}
 
 
@@ -176,20 +326,30 @@ def check_c8_unit_admission():
     """C8: every unit file on disk must pass G9 admission (order sync, EN,
     provenance, release_status, register-backed ids) — manual JSON bypass is
     caught at closeout even if the watcher rejected it live."""
-    import csv as _csv
     reg_ids = set()
     reg = REPO_ROOT / "management" / "project_registers" / "line_register.csv"
     if reg.exists():
         with open(reg, "r", encoding="utf-8-sig", errors="replace", newline="") as f:
-            for row in _csv.DictReader(f):
-                reg_ids.add((row.get("LINE_ID") or "").strip())
+            for row in _csvmod.DictReader(f):
+                rid = (row.get("LINE_ID") or "").strip()
+                if rid:
+                    reg_ids.add(rid)
+    unit_files = [uf for uf in sorted(UNITS_DIR.glob("*.json"))
+                  if not uf.name.endswith(".bak")] if UNITS_DIR.exists() else []
+    if not reg_ids:
+        # audit §33: an empty/absent register is an explicit unseeded state —
+        # with units on disk it must fail admission, never silently bypass the
+        # register-backing check.
+        if unit_files:
+            return {"ok": False, "unseeded_register": True,
+                    "warn": "line register absent/empty while %d unit file(s) "
+                            "exist — seed management/project_registers/"
+                            "line_register.csv" % len(unit_files)}
+        return {"ok": True, "warn": "store not seeded — C8 not enforceable"}
     bad = []
-    for uf in sorted(UNITS_DIR.glob("*.json")):
-        if uf.name.endswith(".bak"):
-            continue
+    for uf in unit_files:
         try:
-            import json as _json
-            data = _json.loads(uf.read_text(encoding="utf-8"))
+            data = json.loads(uf.read_text(encoding="utf-8"))
         except Exception as e:
             bad.append((uf.name, ["unparseable: %s" % e]))
             continue
@@ -199,18 +359,21 @@ def check_c8_unit_admission():
             continue
         lines = data.get("lines") or {}
         order = data.get("line_order") or []
-        if set(order) != set(lines.keys()):
-            reasons.append("line_order != lines keys")
+        reasons.extend(_prov.order_violations(lines, order))
         for lid, e in lines.items():
             if not isinstance(e, dict):
                 reasons.append("%s not object" % lid); continue
             if not (e.get("raw") or "").strip(): reasons.append("%s empty raw" % lid)
             if not ((e.get("ed") or e.get("tr") or "").strip()): reasons.append("%s no EN" % lid)
             if e.get("release_status") != "included": reasons.append("%s not included" % lid)
-            prov = e.get("provenance_note") or ""
-            if not prov: reasons.append("%s no prov" % lid)
-            elif reg_ids and lid not in reg_ids and "prov:" not in prov and "rec:" not in prov:
-                reasons.append("%s unregistered w/o prov" % lid)
+            prov = (e.get("provenance_note") or "").strip()
+            if not prov:
+                reasons.append("%s no prov" % lid)
+            elif lid not in reg_ids and not _prov.prov_pointer_ok(
+                    prov, reg_ids, REPO_ROOT):
+                reasons.append("%s unregistered: provenance pointer does not "
+                               "resolve (need resolvable prov:/rec: ref or "
+                               "manual: type=… reason=…)" % lid)
         if reasons:
             bad.append((uf.name, reasons[:6]))
     return {"ok": not bad, "bad_units": bad[:8], "bad_count": len(bad)}

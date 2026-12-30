@@ -1,5 +1,5 @@
 {
-  "_comment": "Translation Harness project config. Every key is optional; defaults follow the i8n workspace template standard tree. Paths are absolute, or relative to workspace_root. Copy this file to harness.config.json and fill in.",
+  "_comment": "Translation Harness project config. Every key is optional; defaults follow the i18n workspace template standard tree. Paths are absolute, or relative to workspace_root. Copy this file to harness.config.json and fill in.",
   "project_name": "<GAME> JP→EN",
   "game": "<game key>",
   "game_version": "",

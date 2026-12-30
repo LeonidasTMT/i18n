@@ -1,1 +1,1 @@
-2.4 (2026-12-13) — QC helper scripts (qc_scan/qc_show, generalized from Ura Akiba); optional-MTL note; store-built-by-tools release_status gotcha; synced to template
+2.5 (2026-12-30) — audit Phase B: C3 fail-closed journal; C6 verified-coverage + auditable retraction (verified_coverage.tsv + observation ledger); C7 csv purge/retraction manifest; C8 exact ordered line_order + resolvable provenance pointers (app/provenance.py); C9; template sync contract (sync_template.py --check/--sync); G1 commit boundary documented; 75 tests
