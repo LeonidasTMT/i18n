@@ -17,12 +17,15 @@ backslashes, tags and array brackets.
   LZ-base64.
 - [`QC.md`](QC.md) — lessons learned: eaten tags, eaten backslashes, eaten
   brackets, dead gates, repeated lines.
-- [`tools/`](tools/) — `db.cjs` (catalog), `dedup_dump.cjs` (unique-line
-  dumps), `apply_review.cjs` (findings TSV → catalog → reverse patch).
+- [`tools/`](tools/) — `db.cjs` (catalog over `provenance.jsonl`),
+  `seq_dump.cjs` (static structural traversal dump), `dedup_dump.cjs`
+  (unique-line view over occurrence data), `apply_review.cjs` (findings TSV →
+  catalog → exact provenance-path reverse patch; aborts on ambiguity).
 
 ## Where the proven copy lives
 
-The proven project workspace keeps engine-order dumps, the catalog and the
-apply pipeline; the shipped bundle is a self-contained NW.js folder, and
-shipping it ships the translation because every change lands in `www/data`
-and `www/js`. See the case study for the concrete paths of the proven run.
+The proven project workspace keeps the structural sequence dumps, the catalog
+(`provenance.jsonl`) and the apply pipeline; the shipped bundle is a
+self-contained NW.js folder, and shipping it ships the translation because
+every change lands in `www/data` and `www/js`. See the case study for the
+concrete paths of the proven run.

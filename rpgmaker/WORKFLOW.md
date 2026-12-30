@@ -9,26 +9,36 @@ List the bundle: `www/data/Map*.json` count, `CommonEvents.json` size,
 `js/plugins.js` entry count, `www/js/plugins/*.js`. Note the game title from
 `System.json` (`gameTitle`) and the circle/author from the store page.
 
-## 1. Engine-order dump (the review unit)
+## 1. Structural sequence dump (the review unit)
 
-`tools/seq_dump.cjs` (see `tools/README.md`) walks the game the way the engine
-runs it, not the way files are ordered:
-maps in play order, events in index order, pages in order, called common
-events inlined at the call site, flag/variable-gated pages resolved against a
-known save state. Emit JP and current EN paired, with a `ctx:` header naming
-map, event and common event. One file per map plus `common.txt`, plus a
-concatenated `ALL.txt`.
+`tools/seq_dump.cjs` (see `tools/README.md`) emits a **static structural
+traversal**, not player execution order: maps sorted by name, events and pages
+in file order, called common events inlined at the call site (depth-capped,
+recursion reported as `CYCLE`), choice stems and WHEN arms kept with their
+branch context. JP and current EN are emitted paired, with a `ctx:` header
+naming map, event and common event. One file per map plus `common.txt`.
 
-Why engine order: choice branches, gate pages and repeated capture scenes only
-make sense in execution order; file order scrambles them and hides dead gates.
+**Page conditions are printed, never resolved** — no save state is loaded, so
+every gated page carries `[UNRESOLVED: no save-state evaluation]`. Read the
+dump as authoring structure: choice branches and gate pages are visible, but
+their active/inactive state in a given playthrough is not decided here. The
+backup dir is a required argument; there is no default.
 
 ## 2. Dedup by unique JP
 
 `tools/dedup_dump.cjs` collapses the dumps to unique JP lines in first-
-appearance order, keeping an occurrence count and the ctx of first appearance.
-Repeated encounter scenes collapse hard — a map's worth of engine lines can
-reduce to a handful of unique strings (measured collapses: the proven run's
-case study). **Review and translate unique lines, never per-occurrence lines.**
+appearance order. It parses **every** line type the sequence dumper emits —
+dialogue, choices (`[k] JP:`) and WHEN arms — and pairs each EN with the
+occurrence it follows, keeping every occurrence context. Repeated encounter
+scenes collapse hard (measured collapses: the proven run's case study).
+
+Unique-line review is a **work-saving view over complete occurrence data**, not
+a destructive reduction: inspect all recorded contexts for a unique string
+before applying one translation; split into context-specific entries when
+speaker, function, syntax or scene changes the meaning; and run a final
+occurrence-level check that every occurrence resolved. A unique JP carrying
+distinct EN values is reported as a context-sensitive conflict and must be
+adjudicated, never silently merged.
 
 ## 3. Catalog
 
@@ -51,10 +61,16 @@ the floor — pass 1 faithful, pass 2 best-flowing English.
 ## 5. Apply
 
 Findings arrive as TSV rows `dumpfile, line, jp, en_current, verdict,
-en_proposed, reason`. `tools/apply_review.cjs` resolves each row to catalog
-keys by JP + current EN (occurrence disambiguation when a string repeats),
-writes EDITED rows, and reverse-patches `www/data` in place. `--dry` first.
-(Findings rows and their adjudication record live in the project workspace.)
+en_proposed, reason` (strict 7 columns). The catalog **source of truth is
+`catalog/provenance.jsonl`** — one row per unique JP, written by `db.cjs`;
+`catalog/catalog.json` is not read by the apply pipeline. `tools/apply_review.cjs`
+resolves each row to its unique catalog row by exact JP, verifies the current
+EN, writes EDITED rows, and reverse-patches `www/data` by **exact provenance
+path** (the JSON node each rawKey points at, current value verified before the
+write — no global text replacement). Ambiguous, stale, malformed or conflicting
+rows **abort before any write**; `--dry` prints the plan first and
+`--allow-partial` is the only opt-out. (Findings rows and their adjudication
+record live in the project workspace.)
 
 ## 6. Reflow and install
 

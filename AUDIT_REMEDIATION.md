@@ -31,10 +31,10 @@ guarantees) → C (process docs) → D (portability).
 | # | Finding | Pri | Scope | Status |
 |---|---|---|---|---|
 | A1 | §4 runtime capture ≠ source authority; §15 EXTRACTION corrections; §21.3 IL2CPP rename | P0 | EXTRACTION.md §1/§2/§4, unity/IL2CPP.md §4, harness README C6 (docs part); C6 code redesign in B2 | FIXED (docs; code in B2) |
-| A2 | §30.2 catalog source-of-truth mismatch (provenance.jsonl vs catalog.json) | P0 | rpgmaker tools + WORKFLOW | OPEN |
-| A3 | §30 apply_review: provenance-exact updates, all-or-nothing, atomic, no global replace, no hardcoded path | P0 | rpgmaker/tools/apply_review.cjs + tests | OPEN |
-| A4 | §27 MV code table + §28 re-triage downgrade + §29 hardcoded path | P1 | rpgmaker/tools/db.cjs + tests | OPEN |
-| A5 | §26 dedup choices + occurrence pairing + §25 seq_dump honest labeling | P1 | rpgmaker/tools/{dedup_dump,seq_dump}.cjs + tests | OPEN |
+| A2 | §30.2 catalog source-of-truth mismatch (provenance.jsonl vs catalog.json) | P0 | rpgmaker tools + WORKFLOW | FIXED (provenance.jsonl canonical; WORKFLOW states it) |
+| A3 | §30 apply_review: provenance-exact updates, all-or-nothing, atomic, no global replace, no hardcoded path | P0 | rpgmaker/tools/apply_review.cjs + tests | FIXED (global replace + cands[0] gone; atomic + post-write proof). Deferred: `--allow-partial` + preflight-abort paths untested |
+| A4 | §27 MV code table + §28 re-triage downgrade + §29 hardcoded path | P1 | rpgmaker/tools/db.cjs + tests | FIXED (201/202 non-text, 108/408 editor-only; downgrade guard; env/--data required). Deferred: external RMMV reference unreachable (404/401) — semantics cited from audit §27 + FORMAT.md; 401/402 scroll-vs-when discrepancy flagged, not changed |
+| A5 | §26 dedup choices + occurrence pairing + §25 seq_dump honest labeling | P1 | rpgmaker/tools/{dedup_dump,seq_dump}.cjs + tests | FIXED (choices parsed, per-occurrence pairing + conflict report; static-traversal label; required backup arg; cycle reporting) |
 
 ## Phase B — make harness guarantees real
 
