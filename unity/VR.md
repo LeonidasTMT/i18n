@@ -10,6 +10,32 @@ builds; MD5 lineage recorded in the project's ledger).
 The next VR job starts here, not from zero: every constant below shipped and
 was verified in-play.
 
+## 0. Identify first: camera, dialog box, canvas space
+
+Tuning constants (§1) are meaningless until the three actors are resolved.
+Proven resolution order:
+
+- **Camera.** The authoritative camera in VR is the XR rig's camera field on
+  the conversation/controller component (`xrCamera` / `worldCamera`), **not**
+  `Camera.main`. Two traps: (a) the game only refreshes that field after its
+  own headset check passes — when the check never runs (desktop, failed gate)
+  the field stays null, so fall back to `Camera.main` behind a config gate;
+  (b) never trust a candidate camera's tag — **validate by forward vector**:
+  the candidate's forward must agree with the controller/HMD forward, else you
+  are following a UI camera and every offset is wrong.
+- **Dialog box.** Find the conversation UI controller component by name
+  pattern (`*ConversationUI*Controller`), then read its `RectTransform` (the
+  billboard target), its canvas (space detection below), and its camera field.
+  Reflect **field first, then property** — IL2CPP members are sometimes
+  property-wrapped and a field-only lookup silently returns null. The rect's
+  pivot/size give the extents used by every gate computation in §1.
+- **Canvas space.** ScreenSpace-Camera vs WorldSpace changes the follow math
+  and the clip geometry; a live mod may flip the canvas to WorldSpace for
+  desktop testing (config-gated, disabled for real gameplay). Detect before
+  tuning, not after.
+- Translation rides the **text setter hook** (§2); movement rides the rect.
+  Two independent hooks, one billboard.
+
 ## 1. Dialog billboard follow (the feel-critical part)
 
 Goal: billboard tracks the head at a comfortable distance, dodges colliders,
