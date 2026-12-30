@@ -222,3 +222,29 @@ for every `Button` and every `IPointerClickHandler` implementor, add an
 invisible raycast-target pad (≥45% of the button rect, min ~60 px). Arbitrate
 debug free-cam mouse capture against UI clicks explicitly, or the camera steals
 every click.
+
+## 8. Tight side-hug placement (3.8.x candidate, unverified as of 2026-12-30)
+
+The verified baseline (lock `lock-f2e0f7f9`, v3.7.0) places the box on the
+camera-forward line, which puts it in front of the NPC's face in conversation.
+The candidate line anchors it TIGHT to her side instead:
+
+- Anchor: the game's own `ConversationUIRectXController.characterAnchor`
+  (public Transform), read off the controller instance the Harmony prefix
+  already holds (`__instance`) - do NOT search ancestor chains for the
+  controller; it is not in the rect's parent chain.
+- Offset: `TightShift` (0.22 m) along the horizontal side axis (cross of up
+  and her facing). Side = toward the camera, committed with a deadband so the
+  choice never springs; reset per conversation attach.
+- Margin ONLY in her front/reverse facing cones (±`FrontConeDeg` around her
+  facing): step further aside until out of cone; the side sector stays tight.
+  Plus a camera-min-distance guard.
+- Sandwich probes must pass `QueryTriggerInteraction.Collide` - character
+  colliders are often triggers and default physics queries ignore them.
+- The hug shifts the target BEFORE the unconditional push-out passes run;
+  push-out is never gated by placement logic (see behavior ledger S8/S9).
+- Pitfall: per-poll re-attach paths (e.g. a "late carrier" poll inside the
+  follower) must preserve already-resolved references - a 1-arg re-attach
+  silently cleared the anchor and made the whole mechanism dead.
+- Verify via log: `head-follow attached ... anchor=<name>` and the
+  `charAnchor probe` line; `anchor=NULL` means the mechanism fell back.
