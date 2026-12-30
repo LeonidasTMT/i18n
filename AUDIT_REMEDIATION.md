@@ -51,8 +51,8 @@ guarantees) → C (process docs) → D (portability).
 
 | # | Finding | Pri | Status |
 |---|---|---|---|
-| C1 | §7/§13 review vs adjudication vs linguistic QC vs technical QC; TASK_MODES dispatcher | P1 | OPEN |
-| C2 | §17 EDITORIAL_PROMPT role boundaries + evidence rules | P1 | OPEN |
+| C1 | §7/§13 review vs adjudication vs linguistic QC vs technical QC; TASK_MODES dispatcher | P1 | FIXED (5-stage dispatcher; AGENTS step 3 sequence; twin synced to lunar) |
+| C2 | §17 EDITORIAL_PROMPT role boundaries + evidence rules | P1 | FIXED (review-role no-edit phase; evidence rules; skill copy re-synced — it had drifted from canonical) |
 | C3 | §18/§19 checklist procedures + reference worked examples | P2 | OPEN |
 | C4 | §16 TRANSLATION.md JP→EN method, worked examples, relax mechanical rules, §6 identity/sense | P1/P2 | OPEN |
 
