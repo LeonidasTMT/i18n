@@ -10,7 +10,7 @@ a proven pipeline instead of re-deriving it. Agents: start at
 | Folder | Engine | Status |
 |--------|--------|--------|
 | [`krkr/`](krkr/) | **KiriKiri / KAG** (`.tjs` engine UI, `.ks` scenario, `.txt` story, `data.xp3`) | proven on a shipped patch |
-| [`unity/`](unity/) | **Unity / Mono** (managed DLL `#US` heap, `.assets` incl. scenario TextAsset CSVs, baked images) | proven on a shipped native build |
+| [`unity/`](unity/) | **Unity / Mono** (managed DLL `#US` heap, `.assets` incl. scenario TextAsset CSVs, baked images) + **IL2CPP** (`IL2CPP.md`: encrypted-bundle decryption/key recovery, dump.cs field truth, runtime capture) + **VR runtime mods** (`VR.md`) | proven on a shipped native build + a shipped IL2CPP VR mod |
 | [`rpgmaker/`](rpgmaker/) | **RPG Maker MV / NW.js** (plain JSON `www/data` event lists, `System.json` terms, `plugins.js` params, LZ saves) | proven on a shipped bundle patch |
 
 ## Global policy
@@ -19,6 +19,10 @@ a proven pipeline instead of re-deriving it. Agents: start at
   voice, ambiguity, pause structure, names, honorifics.
 - [`WORKSPACE.md`](WORKSPACE.md) — workspace contract: straggler-deletability,
   scratch hygiene, traceability.
+- [`EXTRACTION.md`](EXTRACTION.md) — extraction & record doctrine: container
+  encryption (locate/break/verify), provenance-first extraction, monotonic
+  coverage, data-backed category tagging, in-game ordering + segmenting
+  monolithic dumps.
 - [`TASK_MODES.md`](TASK_MODES.md) — translation / editorial / QC modes and
   their checklists; the boundaries between them.
 - [`prompts/EDITORIAL_PROMPT.md`](prompts/EDITORIAL_PROMPT.md) — the

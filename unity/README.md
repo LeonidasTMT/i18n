@@ -8,9 +8,11 @@ different ways — *live* (runtime mod) vs *native* (baked into the game files).
 > game (≈2,800 asset string fields + scenario TextAsset CSVs + managed DLL `#US`
 > strings), shipped with no runtime mod. See `WORKFLOW.md` for the stages.
 
-> Scope note: this covers **Mono** Unity builds (managed C# assemblies on disk).
-> **IL2CPP** builds strip the managed assemblies to native code — a different,
-> harder case not covered here.
+> Scope note: the base docs cover **Mono** Unity builds (managed C#
+> assemblies on disk). **IL2CPP** builds (assemblies stripped to native, often
+> encrypted bundles) are covered in [`IL2CPP.md`](IL2CPP.md), and shipping a
+> **VR runtime mod** (live translation + dialog billboard behavior) in
+> [`VR.md`](VR.md).
 
 ## The two delivery models
 

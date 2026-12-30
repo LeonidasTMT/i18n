@@ -7,7 +7,8 @@ No runtime mod in the shipped build — the game's own files hold the English.
 The invariant throughout: **only the bytes you intended change, and you can prove it.**
 
 > Scope: Mono builds (managed C# assemblies on disk). IL2CPP strips the assemblies
-> to native code — a different, harder case not covered here.
+> to native code — see [`IL2CPP.md`](IL2CPP.md) (extraction/decryption/provenance)
+> and [`VR.md`](VR.md) (runtime-mod patching) for that case.
 
 ## 0. Working-copy discipline (before touching anything)
 

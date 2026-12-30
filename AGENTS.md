@@ -9,10 +9,12 @@ demonstrable recurring error, it does not belong here.
 ## What lives where
 
 - **Reusable knowledge (this repo):** translation doctrine (`TRANSLATION.md`),
-  workspace contract (`WORKSPACE.md`), task-mode definitions and checklists
-  (`TASK_MODES.md`), the editorial prompt and checklist
-  (`prompts/EDITORIAL_PROMPT.md`, `prompts/EDITORIAL_CHECKLIST.md`), per-engine folders (`krkr/`,
-  `unity/`, `rpgmaker/`), shared tooling (`harness/`), the empty project
+  workspace contract (`WORKSPACE.md`), extraction & record doctrine
+  (`EXTRACTION.md`: encryption, provenance, tagging, ordering), task-mode
+  definitions and checklists (`TASK_MODES.md`), the editorial prompt and
+  checklist (`prompts/EDITORIAL_PROMPT.md`, `prompts/EDITORIAL_CHECKLIST.md`),
+  per-engine folders (`krkr/`, `unity/` — incl. `IL2CPP.md` + `VR.md`,
+  `rpgmaker/`), shared tooling (`harness/`), the empty project
   template (`template/`).
 - **Project knowledge (the game's workspace, never here):** names, glossary,
   style, decisions, characters, plot, progress, QC findings.
