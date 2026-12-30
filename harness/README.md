@@ -20,7 +20,7 @@ stamp.
 ## Install into a workspace
 
 ```
-copy i8n\harness\  →  <workspace>\management\harness\     (app/, tests/, harness_check.py, …)
+copy i18n\harness\  →  <workspace>\management\harness\     (app/, tests/, harness_check.py, …)
 ```
 
 `harness.config.json` is optional — defaults follow the workspace-template

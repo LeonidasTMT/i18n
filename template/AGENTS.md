@@ -4,7 +4,7 @@
 
 This workspace follows the standard tree and the straggler-deletability
 contract and the translation doctrine. Their copies land in `01. docs/`
-at instantiation (from the i8n library's `WORKSPACE.md` and `TRANSLATION.md`);
+at instantiation (from the i18n library's `WORKSPACE.md` and `TRANSLATION.md`);
 until then those paths do not exist here.
 
 - Required files live in designated folders only; every directory outside the
@@ -20,7 +20,7 @@ Standard tree — see `README.md` (this workspace's template README, copied
 with the tree) for the area table; each area has its own README here.
 
 `management/dashboard/` carries the Translation Harness (canonical copy:
-`i8n/harness/`). Seed once (`python app/server.py --seed` — G2 preflight checks
+`i18n/harness/`). Seed once (`python app/server.py --seed` — G2 preflight checks
 the registers), and run `python harness_check.py` at every closeout: it fails on
 uncommitted/untracked audit-trail files under `project/`, `history/`, `imports/`
 (G1) and can commit them (`--commit`). Never wipe the store with `--reseed`

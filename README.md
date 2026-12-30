@@ -1,4 +1,4 @@
-# i8n — JP→EN game translation knowledge base
+# i18n — JP→EN game translation knowledge base
 
 A curated reference library for **localizing Japanese games to English**,
 organized by engine. It exists so a fresh translation job can cross-reference

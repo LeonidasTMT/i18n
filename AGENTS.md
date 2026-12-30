@@ -1,4 +1,4 @@
-# AGENTS.md — i8n localization knowledge base
+# AGENTS.md — i18n localization knowledge base
 
 This repo is a **curated knowledge base for JP→EN game localization**, not a
 diary of past projects. Its job: make translating an unfamiliar game easier,
@@ -25,7 +25,7 @@ demonstrable recurring error, it does not belong here.
    data layout). Read only that engine's folder: `README.md` then
    `WORKFLOW.md`; `FORMAT.md` / `ENCODING.md` when touching files; `QC.md`
    before shipping.
-2. Copy `template/` as the new project's repo root, named `<GAME>_i8n`, as a
+2. Copy `template/` as the new project's repo root, named `<GAME>_i18n`, as a
    sibling of this library. Then: fill `PROJECT.md` and `STATUS.md`; fill the
    copied `AGENTS.md` placeholders (source/target install paths, engine,
    current state); copy `TRANSLATION.md` + `WORKSPACE.md` into its

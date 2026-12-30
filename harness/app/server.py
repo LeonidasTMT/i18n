@@ -6,7 +6,7 @@ records, history and workflow rules. The browser never implements workflow
 logic and never reads canonical files directly.
 
 Project-specific paths come from `harness.config.json` next to `app/` (or the
-path in env `HARNESS_CONFIG`); defaults follow the i8n workspace template
+path in env `HARNESS_CONFIG`); defaults follow the i18n workspace template
 standard tree, so a freshly created workspace works with no config at all.
 See harness/README.md for the config contract and the hardening gates
 (preflight, reseed guard, lockfile, mutation gate, closeout check).
