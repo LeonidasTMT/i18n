@@ -26,6 +26,20 @@ uncommitted/untracked audit-trail files under `project/`, `history/`, `imports/`
 (G1) and can commit them (`--commit`). Never wipe the store with `--reseed`
 without it passing (G3 guard is built into the server).
 
+## Glossary responsibility matrix (project-local data)
+
+Per the i18n glossary contract (shared repo `AGENTS.md`), name who plays each
+role in this project:
+
+- **Can ADD** (before string edits, with rationale): <translator identity /
+  editing session>.
+- **Can EDIT / RETIRE** (retroactive gate changes): <hygiene owner — editor
+  identity — or owner directive only>.
+- **Maintains** (dedupe, retirement, glossary↔tool + twin consistency;
+  closeout drift 0 and twins 0): <hygiene owner>.
+- **Arbitrates** contested canonical forms: <owner>.
+- **Lint**: <tool path or "manual — no lint in this project">.
+
 ## Current state
 
 <one line: what stage, last verified date, acceptance result>

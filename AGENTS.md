@@ -21,6 +21,33 @@ demonstrable recurring error, it does not belong here.
 - **History (`archive/`):** completed plans, dated reviews, one-off pass
   reports. Never mandatory reading.
 
+## Glossary contract (project-local data, shared responsibility matrix)
+
+The glossary **data** (terms, allowlists, canonical forms) lives in each
+project workspace and never here. Responsibilities are per-action, because
+the actions carry different blast radius:
+
+- **WHO CAN ADD**: the role editing strings (translator identity, or any
+  editing session) — **before** the string edit (terminology-first), with a
+  rationale note. Adding a row only gates future lines: low blast radius, so
+  it is open to whoever edits. Allowlist entries must be lowercase when the
+  project's lint lowercases the target before matching — a capitalized entry
+  can never satisfy the check.
+- **WHO CAN EDIT / RETIRE**: only the hygiene owner (editorial/QC identity)
+  or the owner's directive. Editing or retiring an existing row retroactively
+  changes what every existing line must satisfy — never as a side effect of a
+  translation pass. A translator who needs an existing row changed proposes
+  it; they do not make it.
+- **WHO MAINTAINS**: the hygiene owner — dedupe, retire dead rows, keep
+  glossary↔tool consistency, and twin consistency (identical source raw must
+  ship identical target text). Closeout gate: the project's glossary lint
+  reports drift 0 AND twins 0 (or explicitly adjudicated exceptions).
+- **WHO ARBITRATES**: the owner. Conflicting canonical forms or register
+  calls: hygiene owner proposes both readings, owner decides, the decision is
+  recorded as a note on the row.
+- Projects without a lint tool enforce the same matrix manually and say so in
+  their `AGENTS.md`.
+
 ## Starting a new game
 
 1. Identify the engine from the bundle (archive formats, script extensions,
