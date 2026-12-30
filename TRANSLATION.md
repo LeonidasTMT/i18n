@@ -314,10 +314,12 @@ or split it — never silently elide.
 Render it faithfully; don't be righter than the author. If a choice feels wrong,
 note it — don't override the author silently.
 
-## The editorial pass is QC — not a mechanical sweep
+## The editorial pass is linguistic review — not a mechanical sweep
 
-"QC" means a **true editorial review of every translation against the RAW**,
-not running linters. Mechanical checks (coverage, encoding, tag counts,
+Naming (TASK_MODES.md): the full RAW-vs-English review is **linguistic review**
+(translation QC); **technical/release QC** is packaging, encoding, tags, ids,
+coverage and runtime gates (engine QC docs). Linguistic review means a **true
+editorial review of every translation against the RAW**, not running linters. Mechanical checks (coverage, encoding, tag counts,
 JP-leftover scans) catch drift; they cannot catch a faithful-looking sentence
 that mistranslates the source. The editorial pass is therefore mandatory
 before sign-off and must:
@@ -361,8 +363,8 @@ revision. Passing one test does not compensate for failing the other.
 A mechanical-only QC that reports "0 issues" while a `今までの` renders as
 "the old way" has not QC'd anything.
 
-Mode definitions and checklists: `TASK_MODES.md`. Engine-specific QC
-mechanics live in the engine's QC doc.
+Stage definitions and checklists: `TASK_MODES.md`. Engine-specific technical
+QC mechanics live in the engine's QC doc.
 
 ## Final governing principle
 

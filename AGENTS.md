@@ -88,12 +88,15 @@ Cross-cutting rules:
    current state); copy `TRANSLATION.md` + `WORKSPACE.md` into its
    `01. docs/`. `GLOSSARY.md`, `STYLE_GUIDE.md`, `DECISIONS.md` and
    `CHARACTERS.md` stay empty until the character pass establishes them.
-   Initialization is not a task mode — it precedes all three.
-3. Read `TASK_MODES.md` and pick the mode for the task at hand. Translation
-   follows `TRANSLATION.md`; editorial loads `prompts/EDITORIAL_PROMPT.md`
-   (core) and `prompts/EDITORIAL_CHECKLIST.md` (per-line questions), and
-   `prompts/EDITORIAL_REFERENCE.md` only when a difficult decision requires
-   it; QC runs the applicable engine's QC doc and modifies nothing.
+   Initialization is not a task mode — it precedes all stages.
+3. Read `TASK_MODES.md` and pick the stage for the task at hand. The pipeline
+   is translation → independent review (challenge list, no edits) →
+   adjudication/fix → linguistic QC (report-only) → technical/release QC.
+   Translation follows `TRANSLATION.md`; review and fix load
+   `prompts/EDITORIAL_PROMPT.md` (core) and `prompts/EDITORIAL_CHECKLIST.md`
+   (per-line questions), and `prompts/EDITORIAL_REFERENCE.md` only when a
+   difficult decision requires it; technical QC runs the applicable engine's
+   QC doc and modifies nothing.
 4. Extract, translate, apply, verify with the engine's tools and the harness.
 5. Close out: update the project's `STATUS.md`; run the engine's QC doc.
 

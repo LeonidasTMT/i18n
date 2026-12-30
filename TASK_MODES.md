@@ -1,62 +1,90 @@
-# Task modes — translation, editorial, QC
+# Task modes — dispatcher
 
-Three operating modes. Pick one before opening a file; an instruction written
-for one mode does not authorize the others. Technical engine requirements
-(wrapping, encoding, repacking) are documented per engine and are mode-
-independent.
+Pick one **stage** before opening a file. An instruction written for one stage
+does not authorize the others. Doctrine lives in the governing references
+(`TRANSLATION.md`, `prompts/EDITORIAL_PROMPT.md`, engine docs) — this file is
+the dispatcher: purpose, authority, outputs, handoff. It deliberately does not
+restate rules.
 
-## Translation
+The pipeline is a sequence of five stages. A single agent may play several
+roles, but it must **finish and record one stage before beginning the next** —
+the boundary is about work product and authority, not about different people.
 
-Purpose: render the Japanese source into English.
+## 1. Translation
 
-- Japanese is the source of truth; preserve meaning, intent, nuance, voice.
-- Preserve deliberate repetition, hesitation, unusual phrasing, pause
-  structure (see `TRANSLATION.md`).
-- Do not rewrite dialogue to sound more conventional; do not invent context.
-- Resolve structural ambiguity from surrounding dialogue; preserve
-  authorial ambiguity (cutoffs, censor blocks, silence).
-- Flag uncertainty in the project workspace; never silently invent a
-  definitive reading.
-- Output: translated lines plus per-line notes for anything flagged.
+- **Purpose:** render the Japanese source into English.
+- **Permitted:** edit working translation fields; register glossary rows
+  before string edits (terminology-first).
+- **Prohibited:** rewriting during review/QC; touching frozen artifacts.
+- **Inputs:** RAW + project context (PROJECT / CHARACTERS / GLOSSARY /
+  STYLE_GUIDE). Doctrine: `TRANSLATION.md`.
+- **Output:** translated lines + per-line notes for anything flagged.
+- **Done when:** parity and glossary rules hold; flags recorded, not silenced.
+- **Handoff:** → stage 2.
 
-## Editorial
+## 2. Independent review (review-only)
 
-Purpose: review an existing English translation against the Japanese and
-improve it.
+- **Purpose:** challenge the existing English against the Japanese.
+- **Permitted:** read; write findings/challenges.
+- **Prohibited:** editing the translation. A review pass that edits has failed
+  its own contract.
+- **Inputs:** RAW + current EN + surrounding context. Method:
+  `prompts/EDITORIAL_PROMPT.md` (review role), `prompts/EDITORIAL_CHECKLIST.md`.
+- **Output:** challenge list with per-challenge evidence (source phrase,
+  current interpretation, the grammatical/contextual issue, alternatives where
+  material, effect on the English). KEEP verdicts must show the check survived.
+- **Done when:** every line carries a verdict (challenge or demonstrated KEEP).
+- **Handoff:** → stage 3.
 
-- Compare every line EN-vs-JP; find mistranslations, omissions, additions,
-  unnatural constructions, inconsistent terminology.
-- Improve English readability without changing intended meaning; preserve
-  deliberate authorial choices; do not mistake unusual Japanese for an error.
-- Read at block level where the engine joins lines (engine docs say which);
-  audit dropped subjects, echo chains, nominalizer referents.
-- Explain material changes; adjudicate every finding (fix or dismiss-with-
-  reason). A pass with open items is not finished.
-- Scene-level methodology and the two-pass parse check: `prompts/EDITORIAL_PROMPT.md`
-  + `prompts/EDITORIAL_CHECKLIST.md` (the canonical scene gate).
-- Full editorial gate for whole-script passes: same prompt, applied per scene
-  in order.
+## 3. Adjudication / fix
 
-## QC
+- **Purpose:** decide each challenge and apply what survives.
+- **Permitted:** edit the translation; record adjudications.
+- **Prohibited:** dismissing a challenge without a stated parse-grounded
+  reason; unexplained rewrites.
+- **Inputs:** challenge list + RAW.
+- **Output:** corrected EN + adjudication record (accepted/dismissed + reason).
+- **Done when:** no open findings; every change explained.
+- **Handoff:** → stage 4.
 
-Purpose: verify a translation is ready for integration or release.
+## 4. Linguistic QC (translation QC) — report-only
 
-Objectives, not tests — the engine's QC doc prescribes the actual mechanical
-checks:
+- **Purpose:** a fresh pass reads the final candidate against the RAW and as
+  English; it reports issues, it does not silently rewrite.
+- **Permitted:** read; write findings.
+- **Prohibited:** editing during the QC phase; folding technical checks into
+  linguistic judgment.
+- **Inputs:** final candidate + RAW. Ideally a fresh reader (the person who
+  introduced an edit should not be the only reviewer of it).
+- **Output:** findings report; fixes return to stage 3, then stages 3–4 rerun.
+- **Done when:** report issued and dispositions recorded.
+- **Handoff:** → stage 5.
 
-- Fidelity against source; omissions and additions; names and terminology;
-  character-voice consistency; formatting and structural integrity.
-- Mechanical sweep first (script, not eyes): run exactly the checks the
-  engine's QC doc defines for its format; engines without inline control tags
-  run no tag checks.
-- Deploy verification per the engine's QC doc (rebuild, byte-verify
-  representative fixed strings, confirm the running build serves the new text).
-- Report unresolved issues separately from confirmed errors.
-- QC does not modify source content; it reports. Fixes go through editorial.
+## 5. Technical / release QC
 
-## Mode boundaries
+- **Purpose:** verify integration/release readiness mechanically.
+- **Permitted:** run engine gates; rebuild; byte-verify; playtest.
+- **Prohibited:** modifying content. Fixes return to the appropriate editing
+  stage (3), then all relevant checks rerun.
+- **Inputs:** the applicable engine's QC doc (its mechanical checks, encoding,
+  repack, deploy verification).
+- **Output:** readiness report; unresolved issues listed separately from
+  confirmed errors.
+- **Done when:** engine gates pass on the built artifact.
 
-- Editorial instructions do not authorize rewriting during translation.
+## Naming
+
+- **Linguistic review / translation QC** = stages 2–4 (RAW-vs-English judgment).
+- **Technical / release QC** = stage 5 (packaging, encoding, tags, ids,
+  coverage, runtime verification).
+  Older docs that call the editorial pass "QC" mean linguistic review; the two
+  are named distinctly from now on.
+
+## Boundaries
+
+- Review-only stages cannot be instructed to edit anywhere else; if a document
+  tells a reviewer to "edit immediately", that document is wrong.
 - QC instructions do not authorize modifying the Japanese source.
-- A mode's checks are its own: don't run editorial's judgment calls inside a
-  QC sweep, and don't skip QC's mechanical sweep inside an editorial pass.
+- A stage's checks are its own: don't run stage 2/3 judgment calls inside a
+  stage 5 sweep, and don't skip stage 5's mechanical sweep inside a linguistic
+  pass.

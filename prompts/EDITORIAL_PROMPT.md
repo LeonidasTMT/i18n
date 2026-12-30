@@ -56,13 +56,18 @@ and emotional effect — not reproduced Japanese syntax.
 
 Per scene: locate source + translation and boundaries → read source and enough
 surrounding dialogue → establish scene intent → interpret the Japanese
-independently → edit immediately → second-pass QC against the Japanese and as
-English → validate structure and save → proceed. No backlog, no editing from
-memory of earlier scenes; revisit source files when earlier context matters.
+independently → **output the challenge list (this prompt's role is review:
+no edits in this phase)** → adjudication/fix pass applies accepted changes →
+linguistic-QC pass reads the result against the Japanese and as English
+(report-only) → validate structure and save → proceed. No backlog, no editing
+from memory of earlier scenes; revisit source files when earlier context
+matters. Stage authority per `TASK_MODES.md`: review → fix → QC, recorded
+separately.
 
 ## Adversarial separation (review vs fix)
 
-Review and fix are different tasks. The reviewer challenges every line —
+Review and fix are different tasks and different phases (TASK_MODES stages 2
+and 3). The reviewer challenges every line —
 referent/subject mapping, transitivity and agency, voice and evidentials,
 staging and line-split mapping, register tier, terminal and punctuation
 mirroring, dropped modifiers, added material, compound-evaluation splitting —
@@ -71,11 +76,23 @@ against the raw parse; a dismissal needs a stated parse reason; a KEEP with no
 challenge attempted is a failed review. The burden is on the existing
 translation to survive the attack.
 
-## QC after each scene
+## Linguistic QC after each scene (report-only)
 
 Accuracy (meaning, nuance, additions, omissions), English quality, contextual
-coherence, emotional fidelity, character voice, technical integrity (formatting,
-identifiers, control codes). Correct what you find before proceeding.
+coherence, emotional fidelity, character voice. Findings are **reported**;
+fixes go through the adjudication/fix pass — a QC phase never silently
+rewrites. Technical integrity (formatting, identifiers, control codes) belongs
+to the engine's QC doc, not to this linguistic pass.
+
+## Evidence rules for challenges
+
+Every challenge carries: the quoted source phrase; the current interpretation;
+the grammatical or contextual issue; plausible alternatives where material;
+the effect on the English. A KEEP verdict must demonstrate that the line
+survived an actual check — concise pass results for trivial lines, detailed
+parses only for nontrivial decisions. Do not rewrite a good translation merely
+to show that it was challenged; the burden is on the existing translation to
+survive the attack, not on you to prove you moved.
 
 ## Final project-wide audit
 
