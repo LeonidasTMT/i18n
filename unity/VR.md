@@ -46,6 +46,15 @@ Extraction facts (§IL2CPP.md §3–5) decide what the mod can trust:
   cache both halves (`ExpectedJp` base, `ExpectedJpLove` variant) from the
   mirror arrays; exact lookup wins, then array-prefix (typewriter mid-string),
   then route evidence.
+- **Setter-input passthrough guards**: before any fragment matching, pass
+  through (a) pure-numeric strings (load counters, timers — a JP key like
+  `0デバッグ表示の色` would otherwise prefix-match "0" and leak a stray EN
+  word) and (b) short pure-ASCII key glyphs (O/P/ESC/R1/LB — settings hints,
+  never JP keys). Without these the typewriter slices produce garbage EN.
+- **Line-switch contamination adoption**: the typewriter appends onto the EN
+  we returned, so a new line's first frames read as `EN_old + new-JP-chars`.
+  When the naive candidate matches nothing known, adopt the **appended tail**
+  as the true new-line prefix instead of the contaminated candidate.
 - **Never trust a dump-declared flag holder without a census.** The obvious
   love flag (`AnimatorManager.Love`) was derived and lazily spawned — absent
   at decision time. The true holder was a different component present all

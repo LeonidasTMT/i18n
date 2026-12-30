@@ -108,6 +108,13 @@ for creative rewriting.**
   vary a name/term for "variety."
 - Per-character voice: preserve the *relative* register differences between
   speakers even when one reads oddly in isolation (see the character pass).
+- **Make consistency machine-checked, not remembered.** Two counts must be 0 at
+  every closeout: *twins* (identical normalized JP raw ships identical EN
+  everywhere — reused lines across units/routes break first) and *drift* (every
+  recurring JP term renders only inside its allow-listed EN set). Workflow rule:
+  add the allowlist row + glossary entry **before** the string edit, so the gate
+  validates the new term instead of flagging it. A reused-line term drift is the
+  exact class of bug hand-editing cannot see.
 
 ## No unwarranted sanitization or intensification
 

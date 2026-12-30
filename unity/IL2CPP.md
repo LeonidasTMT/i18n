@@ -51,6 +51,19 @@ is the expensive part; never redo it.
 **Verify by parsing, not by eye:** decrypted output must yield a `UnityFS`
 header and a parseable type tree with readable JP strings.
 
+Two accelerators proven on the IKA9nt build:
+
+- **Capture key material at runtime from the encrypter's own data**
+  (`PasswordMap` / `EncrypterAdditionalContentsData` instances read off live
+  objects) instead of re-deriving from static RE — byte-exact, minutes not
+  hours.
+- **KDF path**: recover the key derivation by decompiling `GameAssembly` with
+  a disassembler (Capstone over the IL2CPP dump's function table) — the KDF is
+  a small native function, not an obfuscated blob.
+- Keep a **per-encrypter-build recipe section** (cipher params, password
+  table, KDF, header layout) in the workspace so any second bundle from the
+  same build decrypts without redoing any RE.
+
 ## 3. Field ground truth in IL2CPP
 
 - `dump.cs` gives offsets and *protected/private* members the managed dump

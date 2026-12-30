@@ -9,11 +9,11 @@ Projects **without an MTL engine** simply skip that slot: an agent authors TR
 directly (G7 gates ED-on-TR, not MTL-on-TR), so the RAW → **TR** → ED → QC → FN
 chain still holds.
 
-**Provenance:** distribution copy of the canonical harness in `i8n/harness/`
-(forked from ikusei_i18n Translation Harness v2.0 + 2026-12-11 hardening).
-Workspace repos must be self-contained, so this copy lives here; when the
-canonical copy is upgraded, re-copy `app/`, `tests/`, `harness.py`,
-`harness_check.py`, and re-run the tests here. `VERSION` holds the stamp.
+**Provenance:** distribution copy of the canonical harness in `i18n/harness/`
+(fork history: `archive/case_studies/harness_fork_provenance.md`). Workspace
+repos must be self-contained, so this copy lives here; when the canonical copy
+is upgraded, re-copy `app/`, `tests/`, `harness.py`, `harness_check.py`, and
+re-run the tests here. `VERSION` holds the stamp.
 
 ## Use
 
@@ -39,10 +39,8 @@ python -m pytest tests\test_harness.py -q
 `--seed` builds the store from six CSVs in `registers_dir` (config-overridable):
 `line_register.csv`, `file_register.csv`, `release_line_register.csv`,
 `submission_register.csv`, `submission_line_register.csv`, `qc_findings_register.csv`.
-The column contract is whatever `seed_project()` in `app/server.py` reads; a
-worked example of populated registers lives in ikusei_i18n git history
-(`management/project_registers/` at commit `8457c88`). Missing inputs are
-refused with a clear list (gate **G2**) — never a traceback.
+The column contract is whatever `seed_project()` in `app/server.py` reads.
+Missing inputs are refused with a clear list (gate **G2**) — never a traceback.
 
 After seed, the store is canonical for *workflow state*; translation **values**
 stay canonical in the SoT master (`master_tsv`). `parity_report` (in

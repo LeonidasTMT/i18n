@@ -76,6 +76,8 @@ as `out_of_scope` (proven on Akiba Idol, 2026-12-13).
 | **C6** | runtime-coverage freeze: every JP key in `runtime_seen_freeze.tsv` must remain in the compiled catalog (coverage grows, never shrinks) | `harness_check.check_c6_runtime_coverage()` |
 | **C7** | catalog monotonicity: vs `HEAD:FINAL_pairs.txt`, dropped keys must appear in `purge_manifest.csv` (same-source/same-line adjudication); unmanifested drops fail | `harness_check.check_c7_catalog_monotonicity()` |
 | **C8** | closeout admission: every unit file on disk must pass G9 even if the watcher rejected it live | `harness_check.check_c8_unit_admission()` |
+| **C9** | no empty unit shells: a unit file with zero `lines` means the store was mutated without cleanup (route-split shells get purged) | `harness_check.check_c9_no_empty_units()` |
+| **G10** | terminology twin/drift gate (project linter, run at closeout): identical normalized JP raw must ship identical EN across units/routes (twins), and every recurring JP term renders only inside its allow-listed EN set (drift); add the allowlist row + glossary entry BEFORE the string edit. Both counts must be 0 | project `tools/glossary_lint.py` (pattern) |
 | — | `compile_pairs.py` hard-refuses (exit 2/3) on order-invariant violation or unmanifested catalog drops — no-write-on-violation | `tools/compile_pairs.py` |
 | — | tag-driven auto-reclass: lines whose PRIMARY provenance segment is `ConvRoute2.` move to `<unit>_route2` (register SCENARIO_ID updated in place; only genuinely-new lids inserted). `python tools/reclassify_units.py --by-tag` | `tools/reclassify_units.py` |
 | **L6/S4** | PID lockfile (`harness.lock`) — one live server per store; stale locks are taken over; seed/reseed refuse under a live lock | `server.acquire_lock()` |
@@ -121,18 +123,8 @@ without text revision · roles per field/stage · research-context endpoints tha
 report absence instead of fabricating · release manifest = content hashes + QC
 pin + git HEAD · external-change watcher with hot reload · loopback-only.
 
-## Generalized vs ikusei (what changed in the fork)
-
-- All project paths config-driven (`harness.config.json` / `$HARNESS_CONFIG`);
-  defaults = template standard tree. No `ver200` literals anywhere.
-- Seed heuristics configurable: `raw_submission_by_surface` map and
-  `scene_artifact_regex` (default `/retrans/([^/]+)/`); without config, the RAW
-  submission is derived from the earliest RAW row in `submission_register`.
-- Project name/game/version come from config, not hardcoded.
-- Frontend title/brand generic.
-- Tests fully hermetic (the two ikusei-repo-touching tests were replaced with a
-  tmp-git-repo equivalent); new gate tests added — 40 total.
-- `run_server.bat` logs to `logs/server.log` (gitignored), no hardcoded paths.
+Fork provenance (ikusei v2.0 + 2026-12-11 hardening; what changed in the fork):
+`archive/case_studies/harness_fork_provenance.md`. Historical only.
 
 ## QC helper scripts (read-only)
 

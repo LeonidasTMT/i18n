@@ -29,6 +29,20 @@ encrypted, locate and break the encryption first — §6.)
   EN, scenario/unit id, status) is the identity authority. Reseeding or
   reclassifying the store must refuse rows without register backing.
 
+### Divergence procedure (standing ladder, don't re-derive)
+
+When JP and EN disagree for a line, resolve with a fixed precedence ladder
+instead of reopening the question:
+
+1. **Bundle field ref** — the source container's own field for that line.
+2. **Register JP_TEXT** — the line register's recorded source string.
+3. **Last-resort git history** — an older commit that held the string.
+
+Plus one standing rule: **a commit is itself a possible corruption source.**
+Where a historical artifact is known-bad (mid-batch mis-saves, encoding
+mangling), record that in the provenance note and never trust that commit alone
+for identity — the ladder stops at the first source that is not known-bad.
+
 ## 2. Traceability: frozen artifacts and monotonic coverage
 
 - Each pipeline stage (RAW → TRIAGE → MTL → EDITED → FINAL) freezes its
@@ -75,6 +89,11 @@ structures the game data actually carries:
   evidence, in this precedence:
   1. **Container structure** — scene/state objects, bundle object order,
      state-machine edges, per-route mirrors (each is a natural unit boundary).
+     When the source serializes entries as adjacent UTF-8 runs
+     (`[routeID][display label][note body]`), decode by recording
+     **(offset, label, body) triples** while scanning: each triple maps one
+     pool slot to a logical unit, which segments a flat monolith without
+     eyeballing play order.
   2. **Provenance tags** — the primary source segment naming scene/route/
      character (see §3); tags beat eyeballed play order.
   3. **Runtime order** — captured playback sequence from a playthrough; use
