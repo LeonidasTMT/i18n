@@ -48,6 +48,34 @@ the actions carry different blast radius:
 - Projects without a lint tool enforce the same matrix manually and say so in
   their `AGENTS.md`.
 
+## Project record files — responsibility matrix
+
+Every project workspace carries the record set (template root). Each file has
+a kind that decides its rules, and a named owner per action. The project's
+`AGENTS.md` names who plays each role.
+
+| File | Kind | Who maintains | Who can add / edit | Arbitrates |
+|---|---|---|---|---|
+| `PROJECT.md` | facts (title, languages, engine, objective, source location, constraints) | the session that discovers a fact, at its closeout | factual fields: any working role; **objective/constraints changes: owner only** | owner |
+| `STATUS.md` | current state (phase, done / in progress / blockers, next action) | **every meaningful session, at closeout** — staleness is the violation | any working role; it is current-state, never history | n/a (owner resumes from it) |
+| `GLOSSARY.md` | approved names / places / terms | hygiene owner | see the glossary contract above (add: string-editor; edit/retire: hygiene owner or owner) | owner |
+| `STYLE_GUIDE.md` | project-specific English style + exceptions | editor identity (style is editorial territory) | add/edit: editor; translator follows and proposes exceptions, never rewrites the guide | owner |
+| `DECISIONS.md` | dated decisions + rationale | the decider, **at decision time** (any role) | **append-only**: supersede with a new dated row referencing the old; never rewrite or delete history | owner |
+| `CHARACTERS.md` | names, pronouns, speech patterns, voice distinctions | character-pass work, editor-led | add (new character/voice): editor or character-pass session; **voice definitions: editor** (voice is editorial authority); translator follows and proposes | owner |
+| `AGENTS.md` + folder placement | workspace contract; who maintains the set; right files in right folders | DOX contract: every session that changes structure/contracts updates the nearest `AGENTS.md` and its index | **the file creator places it in the standard tree and updates the index in the same session**; stray files outside the tree are deletable per contract | owner (tree shape changes go through the i18n template) |
+
+Cross-cutting rules:
+
+- **Currency is part of the contract**: a session that finishes meaningful
+  work and leaves `STATUS.md`/`DECISIONS.md` stale violates the contract even
+  if its code change is correct.
+- **History is append-only** (`DECISIONS.md`); **state is current-only**
+  (`STATUS.md`); **facts are role-owned** (PROJECT / GLOSSARY / STYLE_GUIDE /
+  CHARACTERS).
+- The matrix binds agent identities (translator / editor / reverse-engineer)
+  and human sessions equally — the role is the responsibility, not the
+  species.
+
 ## Starting a new game
 
 1. Identify the engine from the bundle (archive formats, script extensions,

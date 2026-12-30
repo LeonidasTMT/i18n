@@ -40,6 +40,22 @@ role in this project:
 - **Arbitrates** contested canonical forms: <owner>.
 - **Lint**: <tool path or "manual — no lint in this project">.
 
+## Record-file matrix (name who plays each role here)
+
+Per the i18n record-file matrix (shared repo `AGENTS.md`):
+
+- **PROJECT.md** facts: <session that discovers a fact, at closeout>;
+  objective/constraints changes: <owner>.
+- **STATUS.md**: <every meaningful session, at closeout>.
+- **STYLE_GUIDE.md**: <editor identity>; exceptions proposed by <translator>,
+  edited by <editor>.
+- **DECISIONS.md**: append-only; recorded by <the decider> at decision time;
+  supersede rows reference the old.
+- **CHARACTERS.md**: voice definitions = <editor identity>; new characters =
+  <character-pass session>.
+- **Folder placement**: the file creator places it in the standard tree and
+  updates the index in the same session.
+
 ## Current state
 
 <one line: what stage, last verified date, acceptance result>
