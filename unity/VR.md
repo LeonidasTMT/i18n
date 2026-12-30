@@ -106,6 +106,12 @@ pinned before touching parameters**; map physical symptoms to physical causes
 (parallelogram/roll = inner rotations or look-axis authority; clip = probe
 exclusion or freeze; desync = two writers; lag = per-frame reflection or
 hierarchy walks) — never to guessed constants.
+Freeze the expectations as **code**, not prose: a static gate that asserts the
+verified mechanisms (single apply writer, facing authority, clearance clamp,
+last-writer hook) still exist, plus a lineage check (deployed == built ==
+locked; source byte-identical across every mirror), runs before every deploy
+and fails loudly on regression. Lock = snapshot dir **and a git tag in every
+repo holding the lineage**; never rewrite history over a lock tag.
 
 ## 3. Deployment discipline
 
@@ -113,6 +119,19 @@ hierarchy walks) — never to guessed constants.
   the identity of the shipped state.
 - Good versions get a frozen snapshot dir (sources + DLL + catalog + README
   noting what was fixed) so a regression is a copy, not a re-derivation.
+- **Lock with tags, not just dirs**: a snapshot dir can be orphaned by a
+  history rewrite or reflog expiry; a git tag survives both. Tag every repo
+  that holds the lineage (`lock-<dllmd5>`), push the tags, and verify tags +
+  `git fsck` before and after any unavoidable rewrite. When an era goes
+  missing, hunt `git log --all --grep=<feature>` across **every** repo that
+  mirrors the source — the verified lineage may live in a sibling repo's
+  history, not the one you remember rewriting.
+- **Gate before deploy**: static mechanism guards (verified mechanisms must
+  survive any edit; expectations updated deliberately, never silently) +
+  lineage identity (deployed dll == fresh build == lock; source identical
+  across work dir and every mirror) + a post-run log audit (reflection /
+  exception churn and per-frame log volume bounded). A gate that only lives
+  in someone's head is not a gate.
 - **Test profiles + dead-knob retirement**: keep desktop-vs-headset profiles
   as named config combinations (restart between switches); when a knob dies
   (behavior becomes unconditional), document it as RETIRED so nobody relies
@@ -136,11 +155,21 @@ hierarchy walks) — never to guessed constants.
   an editor-only flag). If the game gates XR init behind a resettable flag,
   force it and re-assert every poll; log which gate fails.
 - **Carrier reliability under IL2CPP**: injected `Start`/`Update` lie (Start may
-  never fire). Pump from a proven game-owned tick (a postfix on a game Update),
-  frame-guard so double execution is a no-op, and keep a **staleness-only**
-  watchdog (fire when the pump hasn't run for N ms) — not a per-frame health
-  check. `LateUpdate` trampolines and `InvokeRepeating` keepalives are backup
-  carriers, not the driver.
+  never fire). Drive from the game's own per-frame sync methods (a prefix on
+  the sync calls is a proven carrier); keep attach/maintenance on a
+  **throttled** tick (~300 ms) in a binder component; the game's per-frame
+  validate hook is the last-writer re-assert. `InvokeRepeating` keepalives and
+  LateUpdate trampolines are backup carriers, not the driver; a
+  **staleness-only** watchdog (fire when the pump hasn't run for N ms) beats a
+  per-frame health check.
+- **A per-frame carrier must be cheap and silent**: no reflection resolution,
+  no hierarchy walks, no log lines per tick. Cache every member lookup per
+  (type, name) **including the not-found sentinel** — a failed il2cpp lookup
+  that re-scans assembly types on every call is an exception storm, not a
+  feature. Log attach once per instance; gate first-snap on a `_snapped` flag;
+  never duplicate the binder's poll inside the prefix. Audit churn from the
+  log after every VR session (type-scan / exception counts, attach-line
+  volume): the log is the regression detector for carrier cost.
 
 ## 5. Multi-object dialogs: capture, weld, facing authority
 
@@ -152,10 +181,15 @@ rect:
 - **UI-vs-scene discriminator = canvas ancestry** (a Renderer with no Canvas
   ancestor is a scene prop). Bounds size is NOT a discriminator — scenery can
   be metres wide.
-- **Weld every root of every instance chain** to one shared pose. Caching only
-  the first root misses sibling clones ("text parked in the hallway" while the
-  welded one moves). Rebuild the weld cache on a timer from live followers
-  (self-heal).
+- **Weld every root of every instance chain** to one shared pose through a
+  **single apply writer**: one function writes position + rotation for the
+  whole captured list from the same world pose in the same tick (non-TMP
+  visuals ride the frozen local rotation captured at attach; TMP text is
+  excluded from rotation replay and takes the facing authority instead).
+  Caching only the first root misses sibling clones ("text parked in the
+  hallway" while the welded one moves). Key the weld cache by instance id and
+  resolve it once in the last-writer hook; re-snap on reactivation (§6) is the
+  self-heal — not a timer.
 - **TMP replay is position-only**; rotation belongs to the facing authority.
 - **Neutralize inner local rotations** before driving roots (otherwise inner
   offsets render as skewed parallelograms).
@@ -164,9 +198,10 @@ rect:
 - **Facing authority (the mirror war, locked)**: yaw-only look-at from a
   root-convention-independent base; a **latched Y180** correction derived from
   the sign of the local-scale determinant product up to the root (content
-  authored local −Z; a mirrored chain cancels once); small deadband + low-rate
-  recheck to avoid a per-frame write flood; **never replay text rotation from
-  the rigid-move list** (stale rotation fights facing and oscillates).
+  authored local −Z; a mirrored chain cancels once); a small angular deadband
+  (skip the write under ~5° of error) to avoid a per-frame write flood;
+  **never replay text rotation from the rigid-move list** (stale rotation
+  fights facing and oscillates).
 
 ## 6. Lifecycle, registries, reloads
 
