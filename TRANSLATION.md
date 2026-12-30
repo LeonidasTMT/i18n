@@ -88,8 +88,10 @@ for creative rewriting.**
 
 - Translate the *meaning*, not the *register*. Do **not** add articles ("The"),
   possessives, honorifics, or capitalization the source lacks.
-- Example: a bare label 「観客」 → **"Onlookers"**, not *"The Onlookers"* — it's
-  unlikely to be a formal title, so don't promote it to one.
+- Example: a bare source label (plain noun, no title/honorific marker) renders
+  as a bare English noun — *"Onlookers"* — never a promoted title (*"The
+  Onlookers"*): a plain label is unlikely to be a formal title, and adding the
+  article/title register changes how the source positions the entity.
 - If the source uses a bare noun, use a bare noun. If it's a full formal title,
   render it as a title.
 - **Synonym register is meaning, not decoration.** Pay attention to the source's
@@ -276,7 +278,8 @@ a line, the line is not done.
 
 ## Anti-patterns (the mistakes this doctrine prevents)
 
-- "The Onlookers" instead of "Onlookers" — adding register/article the source lacks.
+- Promoting a bare source label to a titled phrase (adding "The"/title-case
+  register the source lacks) — register/article the source lacks.
 - "You're coming out" when the source has no human subject — it's "it's coming out."
 - Inventing a character quirk/catchphrase that isn't in the source.
 - Localizing -san/-chan to Mr./Sir instead of keeping the honorific.
