@@ -29,7 +29,43 @@ live in `../EXTRACTION.md`; this file is the IL2CPP mechanics.
 3. If an encrypter assembly ships **managed** (common even in IL2CPP games),
    decompile it directly — it hands you the whole key path for free.
 
-## 2. Finding the key / password
+## 2. Finding the key / password (cold-start recipe)
+
+Numbered procedure for an encrypter you have never seen. Do the steps in
+order; each earlier step can make later ones unnecessary.
+
+1. **Locate the scheme** (§1 above): dump grep for encryptor/Aes/Crypto
+   namespaces; bundle header magic.
+2. **Managed-encrypter path (cheapest).** If an encrypter assembly ships
+   managed, decompile it first. Read the password-table statics (a map-like
+   object: character pool + dictionary(s)) and the `GetPassword*` /
+   `*Substring` assembly functions — the password is usually **assembled from
+   a character map**, not a literal. Reproduce the substring/index logic
+   exactly.
+3. **Runtime capture path (byte-exact; preferred once a mod is feasible).**
+   Hook the load/decrypt entry point (patch the method that constructs the
+   cipher stream or reads the bundle) and read the **live instances**:
+   the password-table object's fields (pool, maps, any "additional contents"
+   side-table) straight off the heap. Dump the values to the workspace. This
+   skips static RE of the table entirely — minutes instead of a Ghidra
+   marathon.
+4. **Native-only path (KDF + cipher).** When only native code carries the
+   derivation: find the crypto functions in the dump's method table
+   (`GetPassword*`, `*Cipher`, KDF/AES/PBKDF2-named methods, or crypto imports
+   they call). Decompile them (Ghidra headless, or Capstone over the IL2CPP
+   dump's function table) and read out, in this order: password assembly →
+   **salt derivation** (often derived from bundle metadata, e.g. a per-bundle
+   hash used as the default salt) → **KDF parameters** (algorithm, iterations,
+   key length) → **cipher mode + chunk/seek layout** (a seekable-AES stream is
+   per-chunk, not one AES call over the file). Record every function address +
+   decompile in the workspace — this is the expensive part; never redo it.
+5. **Write the decryptor, run, verify by parsing** (not by eye): clean
+   container header (`UnityFS`), parseable type tree, readable source strings.
+6. **Write the per-build recipe section** in the workspace so a second bundle
+   from the same build decrypts with zero RE. A recipe must state: password/salt
+   sources, KDF string (algorithm + iterations + dkLen), cipher mode + chunk
+   layout, header magic/offsets, and the verify command. Game-specific values
+   live in the project workspace; only the technique lives here.
 
 The proven case's key path (read off the decompiled encrypter, confirmed by
 Ghidra decompiles of the native functions):
@@ -48,21 +84,11 @@ read the derivation, reimplement in your decrypt script. Record every function
 address + decompile in the workspace (`gscripts/`, `ghidra_*_out.txt`) — this
 is the expensive part; never redo it.
 
-**Verify by parsing, not by eye:** decrypted output must yield a `UnityFS`
-header and a parseable type tree with readable JP strings.
-
-Two accelerators proven on the IKA9nt build:
-
-- **Capture key material at runtime from the encrypter's own data**
-  (`PasswordMap` / `EncrypterAdditionalContentsData` instances read off live
-  objects) instead of re-deriving from static RE — byte-exact, minutes not
-  hours.
-- **KDF path**: recover the key derivation by decompiling `GameAssembly` with
-  a disassembler (Capstone over the IL2CPP dump's function table) — the KDF is
-  a small native function, not an obfuscated blob.
-- Keep a **per-encrypter-build recipe section** (cipher params, password
-  table, KDF, header layout) in the workspace so any second bundle from the
-  same build decrypts without redoing any RE.
+On the proven IKA9nt build, steps 2–4 resolved as: `PasswordMap` statics +
+`EncrypterCore.GetPasswordFromMap`/`GetPasswordFromAdditionalMap` +
+`PasswordCharacterSubstring` (table), runtime capture of the map instances
+(step 3), and a small native PBKDF2 function found via the dump's method table
+(step 4) — the KDF was a small native function, not an obfuscated blob.
 
 ## 3. Field ground truth in IL2CPP
 
