@@ -143,3 +143,53 @@ provenance tags → runtime playback order (validate, don't invent). Keep
 `line_order == lines` a hard compile invariant; splits are diff-based
 reclassification (move register rows, never mint ids), empty shells get
 purged.
+
+## 7. Runtime translation hook (live mod): identity, flip, guards
+
+The mod decides per-line which EN to show; the extraction facts above (§3–5)
+decide what it can trust.
+
+- Capture the line identity at **node entry** (hook the `OnEventEnter`-
+  equivalent): cache both halves (base variant, love/route variant) from the
+  mirror arrays; exact lookup wins, then array-prefix (typewriter mid-string),
+  then route evidence.
+- **Setter-input passthrough guards**: before any fragment matching, pass
+  through (a) pure-numeric strings (load counters, timers — a JP key like
+  `0デバッグ表示の色` would otherwise prefix-match "0" and leak a stray EN
+  word) and (b) short pure-ASCII key glyphs (O/P/ESC/R1/LB — settings hints,
+  never JP keys). Without these the typewriter slices produce garbage EN.
+- **Line-switch contamination adoption**: the typewriter appends onto the EN
+  we returned, so a new line's first frames read as `EN_old + new-JP-chars`.
+  When the naive candidate matches nothing known, adopt the **appended tail**
+  as the true new-line prefix instead of the contaminated candidate.
+- **Never trust a dump-declared flag holder without a census.** The obvious
+  love flag was derived and lazily spawned — absent at decision time; the true
+  holder was a different component present all along. Census once
+  (`total/exact/sub` + holder list), then read the holder that exists.
+- **Mid-line flip gate**: a pinned base identity may re-key to the variant only
+  on provable evidence — appended tail ≥3 chars, prefix-matches the variant
+  half, and is *excluded* by the base half. Ties never flip. On flip, **bypass
+  the monotonic clamp** (prev is the stalled base EN; clamping freezes or
+  word-align-truncates the variant reveal) and reset the reveal to the variant
+  line from frame 0.
+- **Pin clamp follows the pinned key's own length**, never the base line's —
+  clamping variant reveals at base length truncates them proportionally.
+- Route gates with **no managed writer** (enum statics the engine only reads)
+  are set externally: a config-gated toggle writing the enum on a timer beats
+  trying to find a non-existent in-game trigger.
+
+### Diagnostics that end arguments
+
+Ship one-shot censuses and flip logs, not firehoses:
+`[amscan] total/exact/sub`, `[hate] mgr/levels`, `[route] sig-changes`,
+`[ident]` per-node halves, `[flip]` gate inputs, `[audit] MISMATCH/STALL`.
+Every hypothesis ("flag absent" vs "wrong holder" vs "timing") must map to a
+distinct log line, so one play session decides between them.
+
+- **BepInEx 6 log-source trap**: `new ManualLogSource(...)` is an ORPHAN —
+  never attached to the log manager, so every telemetry line vanishes
+  silently. Create sources via `Logger.CreateLogSource`; a silent log stream
+  is this trap until proven otherwise.
+- **Telemetry dictionary**: keep a dictionary of log formats and **mark legacy
+  formats invalid for current builds** (pre-refactor keys mislead readers of
+  old captures). Log *measurements* live, not configured constants.

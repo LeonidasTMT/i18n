@@ -34,11 +34,15 @@ Proven resolution order:
   desktop testing (config-gated, disabled for real gameplay). Detect before
   tuning, not after. When flipping a pixel-authored overlay to WorldSpace,
   rescale with a **strictly-positive** factor (a negative scale mirrors the
-  determinant-sign facing latch of §7) and flatten nested canvases
+  determinant-sign facing latch of §5) and flatten nested canvases
   (localScale = 1) before any determinant logic runs; emit a one-shot canvas
   dossier (mode / sort / chain / world-scale) so the flip is auditable.
-- Translation rides the **text setter hook** (§2); movement rides the rect.
-  Two independent hooks, one billboard.
+- **The billboard is often not one object**: frame mesh + one or more TMP
+  panels are separate GameObjects. Capture the sibling family at attach and
+  weld every instance-chain root to one shared pose so they anchor, move and
+  face as one body (§5). A single-object assumption leaves clones parked.
+- Translation rides the **text setter hook** (IL2CPP.md §7); movement rides
+  the rect. Two independent hooks, one billboard.
 
 ## 1. Dialog billboard follow (the feel-critical part)
 
@@ -74,60 +78,19 @@ Shipped tuning (all in camera space):
   has no probe-able collider, add a collider-free sphere reject around the
   speaker anchor (the torso guard); park at hit depth `Radius + 0.02`,
   two-pass push-out `Radius + 0.05`.
+- **Measure from ACTUAL, not from target.** The placement formula
+  (`cam + fwd * Distance + up * Bias`) yields a **target**; the configured
+  constant is a distance to the rect's *pivot*, not to the rendered panel —
+  perceived distance includes pivot offset + height bias (a configured 0.9 m
+  read ~0.95 m on screen). Any gate, clamp or telemetry that reads the target
+  formula or the configured constant lies about where the panel actually is.
+  Rules: gates/clamps compute from the **live transform** (rect world
+  position/extents); telemetry logs the actual measurements — configured /
+  pivot-corrected / panel-corrected / near-clamped — never the target; when a
+  logged number disagrees with what you see, the log is the suspect, not the
+  eyes.
 
-## 2. Identity and route detection at hook time
-
-Extraction facts (§IL2CPP.md §3–5) decide what the mod can trust:
-
-- Capture the line identity at **node entry** (hook `OnEventEnter`-equivalent):
-  cache both halves (`ExpectedJp` base, `ExpectedJpLove` variant) from the
-  mirror arrays; exact lookup wins, then array-prefix (typewriter mid-string),
-  then route evidence.
-- **Setter-input passthrough guards**: before any fragment matching, pass
-  through (a) pure-numeric strings (load counters, timers — a JP key like
-  `0デバッグ表示の色` would otherwise prefix-match "0" and leak a stray EN
-  word) and (b) short pure-ASCII key glyphs (O/P/ESC/R1/LB — settings hints,
-  never JP keys). Without these the typewriter slices produce garbage EN.
-- **Line-switch contamination adoption**: the typewriter appends onto the EN
-  we returned, so a new line's first frames read as `EN_old + new-JP-chars`.
-  When the naive candidate matches nothing known, adopt the **appended tail**
-  as the true new-line prefix instead of the contaminated candidate.
-- **Never trust a dump-declared flag holder without a census.** The obvious
-  love flag (`AnimatorManager.Love`) was derived and lazily spawned — absent
-  at decision time. The true holder was a different component present all
-  along. Census once (`total/exact/sub` + holder list), then read the holder
-  that exists.
-- **Mid-line flip gate**: a pinned base identity may re-key to the variant
-  only on provable evidence — appended tail ≥3 chars, prefix-matches the
-  variant half, and is *excluded* by the base half. Ties never flip. On flip,
-  **bypass the monotonic clamp** (prev is the stalled base EN; clamping
-  freezes or word-align-truncates the variant reveal) and reset the reveal to
-  the variant line from frame 0.
-- **Pin clamp follows the pinned key's own length**, never the base line's —
-  clamping variant reveals at base length truncates them proportionally.
-- Route gates with **no managed writer** (enum statics the engine only reads)
-  are set externally: a config-gated toggle writing the enum on a timer beats
-  trying to find a non-existent in-game trigger.
-
-## 3. Diagnostics that end arguments
-
-Ship one-shot censuses and flip logs, not firehoses:
-`[amscan] total/exact/sub`, `[hate] mgr/levels`, `[route] sig-changes`,
-`[ident]` per-node halves, `[flip]` gate inputs, `[audit] MISMATCH/STALL`.
-Every hypothesis ("flag absent" vs "wrong holder" vs "timing") must map to a
-distinct log line, so one play session decides between them.
-
-- **BepInEx 6 log-source trap**: `new ManualLogSource(...)` is an ORPHAN —
-  never attached to the log manager, so every telemetry line vanishes
-  silently. Create sources via `Logger.CreateLogSource`; a silent log stream
-  is this trap until proven otherwise.
-- **Telemetry dictionary**: keep a dictionary of log formats and **mark legacy
-  formats invalid for current builds** (pre-refactor keys mislead readers of
-  old captures). Log *measurements* live (e.g. all four distance
-  measurements: configured / pivot-corrected / panel-corrected / near-clamped)
-  instead of trusting the configured constant.
-
-## 4. Forensics workflow (when it still doesn't work)
+## 2. Forensics workflow (when it still doesn't work)
 
 1. Reproduce with the log; extract the diag lines; state what each proves.
 2. Dispatch a **read-only forensic child** with the established facts locked
@@ -144,7 +107,7 @@ pinned before touching parameters**; map physical symptoms to physical causes
 exclusion or freeze; desync = two writers; lag = per-frame reflection or
 hierarchy walks) — never to guessed constants.
 
-## 5. Deployment discipline
+## 3. Deployment discipline
 
 - Build → deploy → **MD5** → ledger row + CHANGELOG; the live DLL hash is
   the identity of the shipped state.
@@ -156,7 +119,7 @@ hierarchy walks) — never to guessed constants.
   on it.
 - Shared desktop: build and test headless/minimized; never steal foreground
   focus; permission to launch ≠ permission to take over the screen.
-## 6. Drive architecture: prefer vanilla, suppress by predicate, re-assert last
+## 4. Drive architecture: prefer vanilla, suppress by predicate, re-assert last
 
 - **Prefer the game's own placement** every frame: invoke the game's sync call
   first; your follower only takes over when the predicate says so. Suppressing
@@ -179,7 +142,7 @@ hierarchy walks) — never to guessed constants.
   check. `LateUpdate` trampolines and `InvokeRepeating` keepalives are backup
   carriers, not the driver.
 
-## 7. Multi-object dialogs: capture, weld, facing authority
+## 5. Multi-object dialogs: capture, weld, facing authority
 
 A dialog is usually **several objects** (frame mesh + TMP panels), not one
 rect:
@@ -205,7 +168,7 @@ rect:
   recheck to avoid a per-frame write flood; **never replay text rotation from
   the rigid-move list** (stale rotation fights facing and oscillates).
 
-## 8. Lifecycle, registries, reloads
+## 6. Lifecycle, registries, reloads
 
 - **Never prune instance registries**; Unity fake-null carries correctness and
   stale entries fail null/activeInHierarchy checks — filter at read, not by
@@ -217,7 +180,7 @@ rect:
 - Harmony patches persist across scene loads; keep a re-patch path for types
   that weren't loaded on the first pass.
 
-## 9. Input reachability
+## 7. Input reachability
 
 VR lasers cannot click UI authored for mouse/keyboard. Audit click surfaces:
 for every `Button` and every `IPointerClickHandler` implementor, add an
